@@ -1,0 +1,21 @@
+# Exclude non-runtime files to keep the Cloud Run image small and fast
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+
+# Unused raw frame duplicates and raw CSV source (app serves realHospitals.json)
+frames
+stitch_carecost_ai/data/hospital_directory.csv
+stitch_carecost_ai/data/convert-hospitals.js
+
+# Design reference screenshots
+stitch_carecost_ai/**/screen.png
+stitch_carecost_ai/carecost_ai_design_system
+
+# Windows launcher & docs
+start.bat
+README.md

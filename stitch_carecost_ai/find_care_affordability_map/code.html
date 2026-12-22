@@ -296,16 +296,46 @@
       }
     }
 
+    let directorySearchTimer = null;
     function handleSearchInput(val) {
       currentSearch = val;
-      window.CareCostIncludeDirectory = Boolean(val.trim());
+      const trimmed = val.trim();
+      window.CareCostIncludeDirectory = Boolean(trimmed);
       document.getElementById('clear-search').classList.toggle('hidden', !val);
+
+      if (window.CareCostLiveData && window.CareCostLiveData.isServerSearchActive()) {
+        clearTimeout(directorySearchTimer);
+        if (!trimmed) {
+          window.CareCostDirectory = [];
+          renderFacilities();
+          return;
+        }
+        renderFacilities();
+        directorySearchTimer = setTimeout(async () => {
+          const status = document.getElementById('live-status');
+          try {
+            const res = await window.CareCostLiveData.searchDirectory(trimmed, 40);
+            if (currentSearch.trim() === trimmed) {
+              status.textContent = res.total + ' directory matches found (showing up to ' + res.results.length + ')';
+              renderFacilities();
+            }
+          } catch (err) {
+            console.warn('Directory search error:', err.message);
+          }
+        }, 250);
+        return;
+      }
+
       renderFacilities();
     }
 
     function clearSearch() {
+      clearTimeout(directorySearchTimer);
       currentSearch = '';
       window.CareCostIncludeDirectory = false;
+      if (window.CareCostLiveData && window.CareCostLiveData.isServerSearchActive()) {
+        window.CareCostDirectory = [];
+      }
       document.getElementById('search-input').value = '';
       document.getElementById('clear-search').classList.add('hidden');
       renderFacilities();

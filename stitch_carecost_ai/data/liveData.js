@@ -1,11 +1,16 @@
 // Live facility data adapter.
-// The government directory is bundled for offline resilience. Nearby results are
-// refreshed from OpenStreetMap when the user grants location access.
+// Uses the Express backend (/api/hospitals/search) for instant search across all
+// 30,273 Indian government directory records, avoiding downloading the 17.4 MB JSON
+// in the browser. Falls back cleanly to ../data/realHospitals.json if opened statically.
 (function () {
   'use strict';
 
   var DIRECTORY_URL = '../data/realHospitals.json';
+  var SEARCH_API_URL = '/api/hospitals/search';
+  var HEALTH_API_URL = '/api/health';
   var OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+
+  var backendSearchAvailable = null;
 
   function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, function (character) {
@@ -21,7 +26,6 @@
   function toFacility(record, source) {
     var lat = numberOrNull(record.latitude || record.lat);
     var lng = numberOrNull(record.longitude || record.lng);
-    var address = record.address || record.area || record.display_name || 'Location unavailable';
     var specialties = Array.isArray(record.specialties)
       ? record.specialties
       : String(record.specialties || 'General medicine').split(/[,;\n]/).map(function (item) { return item.trim(); }).filter(Boolean);
@@ -36,12 +40,12 @@
       city: record.city || record.district || record.state || '',
       distanceKm: numberOrNull(record.distanceKm),
       pincode: record.pincode || '',
-      accreditation: record.accreditation ? [record.accreditation] : [],
+      accreditation: record.accreditation ? (Array.isArray(record.accreditation) ? record.accreditation : [record.accreditation]) : [],
       rating: numberOrNull(record.rating),
       reviewsCount: numberOrNull(record.reviewsCount) || 0,
       phone: record.phone || '',
       timing: record.timing || 'Contact facility for current hours',
-      emergency: /yes|24|emergency/i.test(String(record.emergencyServices || '')),
+      emergency: record.emergency === true || /yes|24|emergency/i.test(String(record.emergencyServices || '')),
       cashlessInsurance: false,
       govtSchemes: [],
       tpas: [],
@@ -81,7 +85,7 @@
     });
   }
 
-  async function loadDirectory() {
+  async function loadDirectoryFallback() {
     var response = await fetch(DIRECTORY_URL, { cache: 'no-cache' });
     if (!response.ok) throw new Error('Government hospital directory could not be loaded.');
     var records = await response.json();
@@ -121,17 +125,64 @@
 
   window.CareCostLiveData = {
     escapeHtml: escapeHtml,
+    isServerSearchActive: function () {
+      return backendSearchAvailable === true;
+    },
     loadForMap: async function () {
       var bundled = window.CareCostFacilities || [];
+      window.CareCostFacilities = bundled;
+
+      // Prefer fast backend health check over downloading 17.4 MB JSON
+      try {
+        var healthRes = await fetch(HEALTH_API_URL, { cache: 'no-store' });
+        if (healthRes.ok) {
+          var health = await healthRes.json();
+          if (health && health.stats && health.stats.directoryHospitals > 0) {
+            backendSearchAvailable = true;
+            window.CareCostDirectory = [];
+            return {
+              count: health.stats.directoryHospitals,
+              source: 'Server directory index',
+              mode: 'server'
+            };
+          }
+        }
+      } catch (e) {
+        // Backend not running — fall back to static JSON
+      }
+
+      backendSearchAvailable = false;
       var directory = [];
       try {
-        directory = await loadDirectory();
+        directory = await loadDirectoryFallback();
       } catch (error) {
         console.warn('CareCost directory fallback:', error.message);
       }
-      window.CareCostFacilities = bundled;
       window.CareCostDirectory = directory;
-      return { count: directory.length, source: directory.length ? 'Government directory' : 'curated fallback' };
+      return {
+        count: directory.length,
+        source: directory.length ? 'Government directory' : 'curated fallback',
+        mode: 'local'
+      };
+    },
+    searchDirectory: async function (query, limit) {
+      var q = String(query || '').trim();
+      if (!q) {
+        window.CareCostDirectory = [];
+        return { total: 0, results: [] };
+      }
+      if (!backendSearchAvailable) {
+        return { total: (window.CareCostDirectory || []).length, results: window.CareCostDirectory || [] };
+      }
+      var url = SEARCH_API_URL + '?q=' + encodeURIComponent(q) + '&limit=' + encodeURIComponent(limit || 40);
+      var response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Directory search failed.');
+      var payload = await response.json();
+      var mapped = (payload.results || []).map(function (r) {
+        return toFacility(r, 'Government hospital directory');
+      });
+      window.CareCostDirectory = mapped;
+      return { total: payload.total || mapped.length, results: mapped };
     },
     refreshNearby: async function () {
       var coords = await getLocation();

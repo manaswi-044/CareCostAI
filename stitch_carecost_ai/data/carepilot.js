@@ -1,9 +1,29 @@
-// CarePilot — Floating AI Chat Widget for CareCost AI
-// Self-contained: injects its own styles and DOM. No dependencies beyond the page's existing fonts.
+// CarePilot — Floating Gemini-Powered AI Chat Widget for CareCost AI
+// Calls POST /api/carepilot (backend Gemini API with tool calling).
+// Self-contained: injects its own styles and DOM following DESIGN.md tokens.
 
 (function () {
   'use strict';
   if (typeof document === 'undefined') return;
+
+  var STORAGE_KEY = 'carepilot_session_v1';
+  var LANG_KEY = 'carecost_lang';
+  var MAX_STORED_MESSAGES = 20;
+
+  var TOOL_LABELS = {
+    search_treatments: 'Treatments',
+    search_facilities: 'Facilities',
+    estimate_out_of_pocket: 'Cost Estimate',
+    check_scheme_eligibility: 'Govt Schemes',
+    compare_facilities: 'Comparison'
+  };
+
+  var STARTER_PROMPTS = [
+    'Cataract surgery under ₹15,000 in Hyderabad',
+    'Do I qualify for PM-JAY? Age 68, income ₹2 lakh',
+    'Compare knee replacement cost tiers',
+    'Find hospitals in Pune'
+  ];
 
   function initCarePilot() {
     if (document.getElementById('carepilot-root')) return; // prevent double-init
@@ -21,8 +41,9 @@
       outline:            '#707881',
       outlineVar:         '#bfc7d2',
       secondary:          '#006a61',
-      secondaryContainer: '#86f2e4',
-      error:              '#ba1a1a'
+      secondaryContainer: '#e6f7f4',
+      error:              '#ba1a1a',
+      errorContainer:     '#ffdad6'
     };
 
     // ── Inject styles ─────────────────────────────────────────────────────
@@ -44,7 +65,7 @@
       '#carepilot-fab .cp-icon { font-size: 26px; transition: transform 0.25s ease; line-height: 1; }',
       '#carepilot-fab.cp-open .cp-icon { transform: rotate(90deg); }',
 
-      /* --- Notification dot on FAB --- */
+      /* --- Status dot on FAB --- */
       '#carepilot-fab .cp-dot {',
       '  position: absolute; top: 8px; right: 8px; width: 10px; height: 10px;',
       '  border-radius: 9999px; background: ' + COLORS.secondary + ';',
@@ -56,9 +77,9 @@
       /* --- Panel --- */
       '#carepilot-panel {',
       '  position: fixed; bottom: calc(164px + env(safe-area-inset-bottom, 0px)); right: 16px; z-index: 55;',
-      '  width: 360px; max-width: calc(100vw - 32px);',
-      '  max-height: min(520px, calc(100vh - 240px));',
-      '  max-height: min(520px, calc(100dvh - 240px));',
+      '  width: 380px; max-width: calc(100vw - 32px);',
+      '  height: min(560px, calc(100vh - 230px));',
+      '  height: min(560px, calc(100dvh - 230px));',
       '  border-radius: 16px; overflow: hidden;',
       '  background: ' + COLORS.surface + ';',
       '  border: 1px solid ' + COLORS.outlineVar + ';',
@@ -73,7 +94,7 @@
 
       /* --- Header --- */
       '#carepilot-header {',
-      '  display: flex; align-items: center; gap: 10px; padding: 14px 16px;',
+      '  display: flex; align-items: center; gap: 10px; padding: 12px 14px;',
       '  background: ' + COLORS.primary + '; color: ' + COLORS.onPrimary + ';',
       '  flex-shrink: 0;',
       '}',
@@ -81,43 +102,89 @@
       '  width: 34px; height: 34px; border-radius: 9999px; flex-shrink: 0;',
       '  background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center;',
       '}',
-      '#carepilot-header .cp-title { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 16px; line-height: 22px; }',
-      '#carepilot-header .cp-subtitle { font-family: Inter, sans-serif; font-weight: 400; font-size: 12px; line-height: 16px; opacity: 0.88; }',
-      '#carepilot-header .cp-close-btn {',
-      '  margin-left: auto; background: none; border: none; color: ' + COLORS.onPrimary + ';',
+      '#carepilot-header .cp-title-wrap { min-width: 0; }',
+      '#carepilot-header .cp-title { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; font-size: 16px; line-height: 20px; }',
+      '#carepilot-header .cp-subtitle { font-family: Inter, sans-serif; font-weight: 500; font-size: 11px; line-height: 15px; opacity: 0.9; }',
+      '#carepilot-header .cp-hdr-actions { margin-left: auto; display: flex; align-items: center; gap: 2px; }',
+      '#carepilot-header .cp-hdr-btn {',
+      '  background: none; border: none; color: ' + COLORS.onPrimary + ';',
       '  cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;',
       '  border-radius: 9999px; transition: background 0.15s ease;',
       '}',
-      '#carepilot-header .cp-close-btn:hover { background: rgba(255,255,255,0.18); }',
-      '#carepilot-header .cp-close-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }',
+      '#carepilot-header .cp-hdr-btn:hover { background: rgba(255,255,255,0.18); }',
+      '#carepilot-header .cp-hdr-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }',
 
       /* --- Messages area --- */
       '#carepilot-messages {',
-      '  flex: 1 1 auto; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;',
-      '  min-height: 200px;',
+      '  flex: 1 1 auto; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;',
+      '  min-height: 180px;',
       '}',
-      '#carepilot-messages::-webkit-scrollbar { width: 4px; display: block; }',
+      '#carepilot-messages::-webkit-scrollbar { width: 5px; display: block; }',
       '#carepilot-messages::-webkit-scrollbar-thumb { background: ' + COLORS.outlineVar + '; border-radius: 9999px; }',
 
       /* --- Bubble --- */
+      '.cp-msg-group { display: flex; flex-direction: column; gap: 6px; max-width: 90%; }',
+      '.cp-msg-group.cp-group-bot { align-self: flex-start; }',
+      '.cp-msg-group.cp-group-user { align-self: flex-end; align-items: flex-end; }',
       '.cp-bubble {',
-      '  max-width: 85%; padding: 10px 14px; border-radius: 14px;',
-      '  font-family: Inter, sans-serif; font-size: 14px; line-height: 20px; font-weight: 400;',
+      '  padding: 10px 13px; border-radius: 14px;',
+      '  font-family: Inter, sans-serif; font-size: 13.5px; line-height: 19.5px; font-weight: 400;',
       '  color: ' + COLORS.onSurface + '; word-break: break-word;',
       '}',
       '.cp-bubble.cp-bot {',
-      '  align-self: flex-start; background: ' + COLORS.surfaceLow + ';',
+      '  background: ' + COLORS.surfaceLow + ';',
       '  border: 1px solid ' + COLORS.surfaceHigh + ';',
       '  border-bottom-left-radius: 4px;',
       '}',
+      '.cp-bubble.cp-error {',
+      '  background: ' + COLORS.errorContainer + ';',
+      '  border: 1px solid rgba(186,26,26,0.22);',
+      '  color: #690005;',
+      '  border-bottom-left-radius: 4px;',
+      '}',
       '.cp-bubble.cp-user {',
-      '  align-self: flex-end; background: ' + COLORS.primary + '; color: ' + COLORS.onPrimary + ';',
+      '  background: ' + COLORS.primary + '; color: ' + COLORS.onPrimary + ';',
       '  border-bottom-right-radius: 4px;',
       '}',
-      '.cp-bubble .cp-bold { font-weight: 600; }',
+      '.cp-bubble strong { font-weight: 700; }',
+      '.cp-bubble .cp-bullet { display: flex; gap: 6px; margin-top: 2px; }',
+      '.cp-bubble .cp-bullet-dot { color: ' + COLORS.primary + '; font-weight: 700; flex-shrink: 0; }',
       '.cp-bubble .cp-time {',
-      '  display: block; margin-top: 4px; font-size: 11px; opacity: 0.6; font-weight: 500;',
+      '  display: block; margin-top: 5px; font-size: 10.5px; opacity: 0.6; font-weight: 500;',
       '}',
+
+      /* --- Tool badges --- */
+      '.cp-tools { display: flex; flex-wrap: wrap; gap: 4px; }',
+      '.cp-tool-badge {',
+      '  display: inline-flex; align-items: center; gap: 3px;',
+      '  padding: 2px 7px; border-radius: 9999px;',
+      '  background: ' + COLORS.secondaryContainer + '; color: ' + COLORS.secondary + ';',
+      '  border: 1px solid rgba(0,106,97,0.18);',
+      '  font-family: Inter, sans-serif; font-size: 10.5px; font-weight: 600;',
+      '}',
+
+      /* --- Navigation action buttons --- */
+      '.cp-actions { display: flex; flex-wrap: wrap; gap: 6px; }',
+      '.cp-action-btn {',
+      '  display: inline-flex; align-items: center; gap: 4px;',
+      '  padding: 6px 10px; border-radius: 8px; text-decoration: none;',
+      '  background: #ffffff; color: ' + COLORS.primary + ';',
+      '  border: 1px solid rgba(0,97,148,0.28);',
+      '  font-family: Inter, sans-serif; font-size: 11.5px; font-weight: 600;',
+      '  transition: background 0.15s ease, border-color 0.15s ease;',
+      '}',
+      '.cp-action-btn:hover { background: ' + COLORS.surfaceLow + '; border-color: ' + COLORS.primary + '; }',
+
+      /* --- Starter chips --- */
+      '.cp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }',
+      '.cp-chip {',
+      '  padding: 6px 10px; border-radius: 9999px; cursor: pointer;',
+      '  background: #ffffff; color: ' + COLORS.onSurface + ';',
+      '  border: 1px solid ' + COLORS.outlineVar + ';',
+      '  font-family: Inter, sans-serif; font-size: 11.5px; font-weight: 500; text-align: left;',
+      '  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;',
+      '}',
+      '.cp-chip:hover { background: ' + COLORS.surfaceLow + '; border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; }',
 
       /* --- Input bar --- */
       '#carepilot-inputbar {',
@@ -128,11 +195,12 @@
       '#carepilot-input {',
       '  flex: 1 1 0%; height: 42px; padding: 0 12px; border-radius: 8px;',
       '  border: 1.5px solid ' + COLORS.outlineVar + '; background: #ffffff;',
-      '  font-family: Inter, sans-serif; font-size: 14px; color: ' + COLORS.onSurface + ';',
+      '  font-family: Inter, sans-serif; font-size: 13.5px; color: ' + COLORS.onSurface + ';',
       '  outline: none; transition: border-color 0.15s ease, box-shadow 0.15s ease;',
       '}',
       '#carepilot-input::placeholder { color: ' + COLORS.outline + '; }',
       '#carepilot-input:focus { border-color: ' + COLORS.primary + '; box-shadow: 0 0 0 3px rgba(0,97,148,0.14); }',
+      '#carepilot-input:disabled { background: ' + COLORS.surfaceLow + '; opacity: 0.75; }',
       '#carepilot-send {',
       '  width: 42px; height: 42px; border-radius: 8px; border: none;',
       '  background: ' + COLORS.primary + '; color: ' + COLORS.onPrimary + ';',
@@ -145,21 +213,23 @@
       '#carepilot-send:focus-visible { outline: 3px solid rgba(0,97,148,0.35); outline-offset: 1px; }',
 
       /* --- Typing indicator --- */
-      '.cp-typing { display: flex; gap: 4px; padding: 10px 14px; align-self: flex-start; }',
-      '.cp-typing span {',
-      '  width: 7px; height: 7px; border-radius: 9999px; background: ' + COLORS.outline + ';',
+      '.cp-typing { display: inline-flex; align-items: center; gap: 5px; padding: 10px 14px; border-radius: 14px; background: ' + COLORS.surfaceLow + '; border: 1px solid ' + COLORS.surfaceHigh + '; align-self: flex-start; }',
+      '.cp-typing span.cp-tdot {',
+      '  width: 6px; height: 6px; border-radius: 9999px; background: ' + COLORS.primary + ';',
       '  animation: cpBounce 1.2s infinite ease-in-out;',
       '}',
-      '.cp-typing span:nth-child(2) { animation-delay: 0.15s; }',
-      '.cp-typing span:nth-child(3) { animation-delay: 0.3s; }',
-      '@keyframes cpBounce { 0%,80%,100% { transform: translateY(0); } 40% { transform: translateY(-5px); } }',
+      '.cp-typing span.cp-tdot:nth-child(2) { animation-delay: 0.15s; }',
+      '.cp-typing span.cp-tdot:nth-child(3) { animation-delay: 0.3s; }',
+      '.cp-typing small { font-family: Inter, sans-serif; font-size: 11px; color: ' + COLORS.onSurfaceVar + '; margin-left: 4px; }',
+      '@keyframes cpBounce { 0%,80%,100% { transform: translateY(0); opacity: 0.5; } 40% { transform: translateY(-4px); opacity: 1; } }',
 
       /* --- Mobile (<= 480px): full-width bottom sheet above nav bar --- */
       '@media (max-width: 480px) {',
       '  #carepilot-panel {',
       '    bottom: 0; right: 0; left: 0; z-index: 60;',
       '    width: 100%; max-width: 100%;',
-      '    max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px);',
+      '    height: min(82vh, calc(100vh - 72px));',
+      '    height: min(82dvh, calc(100dvh - 72px));',
       '    border-radius: 20px 20px 0 0;',
       '    transform: translateY(100%); opacity: 1;',
       '  }',
@@ -177,7 +247,6 @@
         Object.keys(attrs).forEach(function (k) {
           if (k === 'className') node.className = attrs[k];
           else if (k === 'textContent') node.textContent = attrs[k];
-          else if (k === 'innerHTML') node.innerHTML = attrs[k];
           else node.setAttribute(k, attrs[k]);
         });
       }
@@ -189,13 +258,92 @@
       return node;
     }
 
-    function timeStr() {
-      var d = new Date();
+    function timeStr(ts) {
+      var d = ts ? new Date(ts) : new Date();
       var h = d.getHours();
       var m = d.getMinutes();
       var ampm = h >= 12 ? 'PM' : 'AM';
       h = h % 12 || 12;
       return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
+    }
+
+    // XSS-safe inline markdown renderer (**bold** and bullets, plain text nodes only)
+    function appendInlineBold(container, text) {
+      var parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+      parts.forEach(function (part) {
+        if (part.length > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
+          container.appendChild(el('strong', { textContent: part.slice(2, -2) }));
+        } else if (part) {
+          container.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
+    function renderFormattedText(container, text) {
+      var lines = String(text || '').split(/\r?\n/);
+      var first = true;
+      lines.forEach(function (line) {
+        var trimmed = line.trim();
+        var bulletMatch = trimmed.match(/^(?:[•\-\*])\s+(.*)$/);
+        if (bulletMatch) {
+          var row = el('div', { className: 'cp-bullet' });
+          row.appendChild(el('span', { className: 'cp-bullet-dot', textContent: '•' }));
+          var content = el('span');
+          appendInlineBold(content, bulletMatch[1]);
+          row.appendChild(content);
+          container.appendChild(row);
+        } else if (!trimmed) {
+          if (!first) container.appendChild(el('div', { style: 'height:6px;' }));
+        } else {
+          var p = el('div');
+          appendInlineBold(p, line);
+          container.appendChild(p);
+        }
+        first = false;
+      });
+    }
+
+    function getCurrentPageContext(extra) {
+      var pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+      var pageName = pathParts.length >= 2 ? pathParts[pathParts.length - 2] : (pathParts[0] || 'home');
+      var params = new URLSearchParams(window.location.search || '');
+      var treatmentEl = document.getElementById('treatment-select');
+      var treatmentId = params.get('treatment') || (treatmentEl && treatmentEl.value) || '';
+      var lang = 'en';
+      try {
+        lang = localStorage.getItem(LANG_KEY) || 'en';
+      } catch (e) { /* ignore storage errors */ }
+
+      var ctx = { page: pageName, language: lang };
+      if (treatmentId) ctx.treatmentId = treatmentId;
+      if (extra && typeof extra === 'object') {
+        Object.keys(extra).forEach(function (k) { ctx[k] = extra[k]; });
+      }
+      return ctx;
+    }
+
+    function loadSessionMessages() {
+      try {
+        var raw = sessionStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        var parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.slice(-MAX_STORED_MESSAGES) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveSessionMessages() {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(sessionMessages.slice(-MAX_STORED_MESSAGES)));
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function buildHistoryForApi() {
+      return sessionMessages
+        .filter(function (m) { return !m.isError && (m.role === 'user' || m.role === 'model'); })
+        .slice(-10)
+        .map(function (m) { return { role: m.role, text: m.text }; });
     }
 
     // ── Build DOM ─────────────────────────────────────────────────────────
@@ -218,8 +366,19 @@
       'aria-hidden': 'true'
     });
 
+    var subtitleEl = el('div', { className: 'cp-subtitle', textContent: 'AI Care Navigator • Gemini' });
+
+    var clearBtn = el('button', {
+      className: 'cp-hdr-btn',
+      type: 'button',
+      title: 'Clear conversation',
+      'aria-label': 'Clear conversation'
+    }, [
+      el('span', { className: 'material-symbols-outlined', textContent: 'delete_sweep', style: 'font-size:19px;' })
+    ]);
+
     var closeBtn = el('button', {
-      className: 'cp-close-btn',
+      className: 'cp-hdr-btn',
       type: 'button',
       'aria-label': 'Close CarePilot chat'
     }, [
@@ -230,11 +389,11 @@
       el('div', { className: 'cp-avatar' }, [
         el('span', { className: 'material-symbols-outlined', textContent: 'smart_toy', style: 'font-size:20px;' })
       ]),
-      el('div', {}, [
+      el('div', { className: 'cp-title-wrap' }, [
         el('div', { className: 'cp-title', textContent: 'CarePilot' }),
-        el('div', { className: 'cp-subtitle', textContent: 'AI Care Navigator' })
+        subtitleEl
       ]),
-      closeBtn
+      el('div', { className: 'cp-hdr-actions' }, [clearBtn, closeBtn])
     ]);
 
     var messagesArea = el('div', {
@@ -245,7 +404,7 @@
     var input = el('input', {
       id: 'carepilot-input',
       type: 'text',
-      placeholder: 'Ask about treatments, costs…',
+      placeholder: 'Ask about treatment, city, budget…',
       autocomplete: 'off',
       'aria-label': 'Message CarePilot'
     });
@@ -267,58 +426,143 @@
     var root = el('div', { id: 'carepilot-root' }, [panel, fab]);
     document.body.appendChild(root);
 
-    // ── Messages ──────────────────────────────────────────────────────────
-    function addBotBubble(html) {
-      var bubble = el('div', {
-        className: 'cp-bubble cp-bot',
-        innerHTML: html + '<span class="cp-time">' + timeStr() + '</span>'
+    // ── State ─────────────────────────────────────────────────────────────
+    var sessionMessages = loadSessionMessages();
+    var isOpen = false;
+    var isBusy = false;
+    var renderedOnce = false;
+
+    function scrollToBottom() {
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    function renderWelcomeAndChips() {
+      var group = el('div', { className: 'cp-msg-group cp-group-bot' });
+      var bubble = el('div', { className: 'cp-bubble cp-bot' });
+      renderFormattedText(
+        bubble,
+        '**Hi! I\'m CarePilot**\nYour Gemini-powered care navigator. Tell me your treatment, city, budget, or insurance/scheme details and I\'ll:\n• Search curated benchmarks & 30,273 Indian hospitals\n• Estimate out-of-pocket expenses\n• Check PM-JAY, Aarogyasri, CGHS & ESIC eligibility\n• Compare options clearly'
+      );
+      bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr() }));
+      group.appendChild(bubble);
+
+      var chipsWrap = el('div', { className: 'cp-chips', id: 'carepilot-starters' });
+      STARTER_PROMPTS.forEach(function (promptText) {
+        var chip = el('button', {
+          className: 'cp-chip',
+          type: 'button',
+          textContent: promptText
+        });
+        chip.addEventListener('click', function () {
+          sendMessage(promptText);
+        });
+        chipsWrap.appendChild(chip);
       });
-      messagesArea.appendChild(bubble);
-      messagesArea.scrollTop = messagesArea.scrollHeight;
+      group.appendChild(chipsWrap);
+      messagesArea.appendChild(group);
     }
 
-    function addUserBubble(text) {
-      var bubble = el('div', { className: 'cp-bubble cp-user' }, [
-        document.createTextNode(text),
-        el('span', { className: 'cp-time', textContent: timeStr() })
-      ]);
-      messagesArea.appendChild(bubble);
-      messagesArea.scrollTop = messagesArea.scrollHeight;
+    function appendMessageDOM(msg) {
+      var group = el('div', {
+        className: 'cp-msg-group ' + (msg.role === 'user' ? 'cp-group-user' : 'cp-group-bot')
+      });
+
+      var bubbleClass = msg.role === 'user'
+        ? 'cp-bubble cp-user'
+        : (msg.isError ? 'cp-bubble cp-error' : 'cp-bubble cp-bot');
+
+      var bubble = el('div', { className: bubbleClass });
+      if (msg.role === 'user') {
+        bubble.appendChild(document.createTextNode(msg.text));
+      } else {
+        renderFormattedText(bubble, msg.text);
+      }
+      bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr(msg.ts) }));
+      group.appendChild(bubble);
+
+      if (msg.role === 'model' && Array.isArray(msg.usedTools) && msg.usedTools.length > 0) {
+        var toolRow = el('div', { className: 'cp-tools' });
+        msg.usedTools.forEach(function (toolName) {
+          var badge = el('span', { className: 'cp-tool-badge' }, [
+            el('span', { className: 'material-symbols-outlined', textContent: 'verified', style: 'font-size:12px;' }),
+            document.createTextNode(TOOL_LABELS[toolName] || toolName)
+          ]);
+          toolRow.appendChild(badge);
+        });
+        group.appendChild(toolRow);
+      }
+
+      if (msg.role === 'model' && Array.isArray(msg.actions) && msg.actions.length > 0) {
+        var actionRow = el('div', { className: 'cp-actions' });
+        msg.actions.forEach(function (action) {
+          if (!action || !action.href || !action.label) return;
+          // Allow only safe relative navigation links
+          if (!/^(\.\.\/|\/|#)/.test(action.href)) return;
+          var a = el('a', { className: 'cp-action-btn', href: action.href }, [
+            el('span', { className: 'material-symbols-outlined', textContent: action.icon || 'arrow_forward', style: 'font-size:14px;' }),
+            document.createTextNode(action.label)
+          ]);
+          actionRow.appendChild(a);
+        });
+        if (actionRow.children.length > 0) group.appendChild(actionRow);
+      }
+
+      messagesArea.appendChild(group);
+      scrollToBottom();
     }
 
-    function showTypingThenReply(html) {
+    function renderTranscript() {
+      messagesArea.innerHTML = '';
+      if (sessionMessages.length === 0) {
+        renderWelcomeAndChips();
+      } else {
+        sessionMessages.forEach(appendMessageDOM);
+      }
+      scrollToBottom();
+    }
+
+    function removeTyping() {
       var existing = messagesArea.querySelector('.cp-typing');
       if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-
-      var typing = el('div', { className: 'cp-typing', 'aria-label': 'CarePilot is typing' }, [
-        el('span'), el('span'), el('span')
-      ]);
-      messagesArea.appendChild(typing);
-      messagesArea.scrollTop = messagesArea.scrollHeight;
-
-      setTimeout(function () {
-        if (typing.parentNode) typing.parentNode.removeChild(typing);
-        addBotBubble(html);
-      }, 600);
     }
 
-    var welcomeShown = false;
-    function ensureWelcome() {
-      if (welcomeShown) return;
-      welcomeShown = true;
-      addBotBubble(
-        '<span class="cp-bold">Hi! I\'m CarePilot</span> 👋<br>' +
-        'Your AI-powered care navigator. I can help you:<br><br>' +
-        '• Estimate treatment costs<br>' +
-        '• Compare hospitals nearby<br>' +
-        '• Find government schemes you qualify for<br>' +
-        '• Break down out-of-pocket expenses<br><br>' +
-        'How can I help you today?'
-      );
+    function showTyping() {
+      removeTyping();
+      var typing = el('div', { className: 'cp-typing', 'aria-label': 'CarePilot is thinking' }, [
+        el('span', { className: 'cp-tdot' }),
+        el('span', { className: 'cp-tdot' }),
+        el('span', { className: 'cp-tdot' }),
+        el('small', { textContent: 'Checking data…' })
+      ]);
+      messagesArea.appendChild(typing);
+      scrollToBottom();
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      input.disabled = busy;
+      sendBtn.disabled = busy || input.value.trim().length === 0;
+    }
+
+    // ── Probe backend health once (updates subtitle honestly) ─────────────
+    function checkBackendHealth() {
+      if (typeof fetch !== 'function') return;
+      fetch('/api/health', { cache: 'no-store' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          if (data.geminiConfigured) {
+            subtitleEl.textContent = 'Gemini Live • ' + (data.stats ? data.stats.directoryHospitals.toLocaleString('en-IN') + ' hospitals' : 'Ready');
+          } else {
+            subtitleEl.textContent = 'API key required on server';
+          }
+        })
+        .catch(function () {
+          subtitleEl.textContent = 'Backend offline — start server.js';
+        });
     }
 
     // ── Toggle panel ──────────────────────────────────────────────────────
-    var isOpen = false;
     function setOpen(nextState) {
       isOpen = nextState;
       panel.classList.toggle('cp-visible', isOpen);
@@ -329,8 +573,12 @@
       fabIcon.textContent = isOpen ? 'close' : 'smart_toy';
 
       if (isOpen) {
-        ensureWelcome();
-        setTimeout(function () { input.focus(); }, 250);
+        if (!renderedOnce) {
+          renderedOnce = true;
+          renderTranscript();
+          checkBackendHealth();
+        }
+        setTimeout(function () { if (!isBusy) input.focus(); }, 220);
       } else {
         fab.focus();
       }
@@ -338,48 +586,114 @@
 
     fab.addEventListener('click', function () { setOpen(!isOpen); });
     closeBtn.addEventListener('click', function () { setOpen(false); });
+    clearBtn.addEventListener('click', function () {
+      if (isBusy) return;
+      sessionMessages = [];
+      saveSessionMessages();
+      renderTranscript();
+      input.focus();
+    });
 
-    // ── Send message ──────────────────────────────────────────────────────
-    function handleSend() {
-      var text = input.value.trim();
-      if (!text) return;
-      addUserBubble(text);
+    // ── Send message to real Gemini backend ───────────────────────────────
+    async function sendMessage(rawText, contextOverride) {
+      var text = String(rawText || '').trim();
+      if (!text || isBusy) return;
+
+      // Remove starter chips once conversation begins
+      var starters = document.getElementById('carepilot-starters');
+      if (starters && starters.parentNode) starters.parentNode.removeChild(starters);
+
+      var history = buildHistoryForApi();
+      var userMsg = { role: 'user', text: text, ts: Date.now() };
+      sessionMessages.push(userMsg);
+      saveSessionMessages();
+      appendMessageDOM(userMsg);
+
       input.value = '';
-      sendBtn.disabled = true;
+      setBusy(true);
+      showTyping();
 
-      // Simple fixed placeholder reply (no AI / backend integration yet)
-      var question = text.toLowerCase();
-      var reply;
-      if (question.indexOf('hospital') !== -1 || question.indexOf('facility') !== -1) {
-        reply = 'I can help you explore healthcare facilities. Open the <span class="cp-bold">Find Care</span> section to browse available hospitals and compare your options.';
-      } else if (question.indexOf('cost') !== -1 || question.indexOf('price') !== -1 || question.indexOf('afford') !== -1) {
-        reply = 'I can help you estimate healthcare expenses. Open the <span class="cp-bold">Cost Estimator</span> and select a treatment to explore estimated costs. Actual prices may vary by hospital.';
-      } else if (question.indexOf('scheme') !== -1 || question.indexOf('government') !== -1 || question.indexOf('insurance') !== -1) {
-        reply = 'You may have options through government healthcare schemes or insurance. Explore the <span class="cp-bold">Schemes</span> section, and verify eligibility and coverage with the relevant provider.';
-      } else if (/\b(hi|hello|hey)\b/.test(question)) {
-        reply = 'Hello! I\'m CarePilot. I can help you explore hospitals, understand estimated treatment costs, and learn about healthcare schemes. What would you like help with?';
-      } else {
-        reply = 'I\'m CarePilot, your healthcare cost assistant. Soon I\'ll give personalized recommendations! For now, try the <span class="cp-bold">Estimator</span>, <span class="cp-bold">Find Care</span>, or <span class="cp-bold">Schemes</span> tabs below.';
+      try {
+        var response = await fetch('/api/carepilot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            history: history,
+            context: getCurrentPageContext(contextOverride)
+          })
+        });
+
+        var payload = {};
+        try { payload = await response.json(); } catch (e) { payload = {}; }
+
+        removeTyping();
+
+        if (!response.ok) {
+          var errMsg = {
+            role: 'model',
+            isError: true,
+            text: payload.error || ('CarePilot returned an error (' + response.status + '). Please try again.'),
+            ts: Date.now()
+          };
+          appendMessageDOM(errMsg);
+          return;
+        }
+
+        var botMsg = {
+          role: 'model',
+          text: payload.reply || 'Sorry, I received an empty response. Please try again.',
+          usedTools: Array.isArray(payload.usedTools) ? payload.usedTools : [],
+          actions: Array.isArray(payload.actions) ? payload.actions : [],
+          ts: Date.now()
+        };
+        sessionMessages.push(botMsg);
+        saveSessionMessages();
+        appendMessageDOM(botMsg);
+      } catch (err) {
+        removeTyping();
+        appendMessageDOM({
+          role: 'model',
+          isError: true,
+          text: 'Could not reach the CarePilot server. Run `npm start` (with `GEMINI_API_KEY` set) to connect to Gemini.',
+          ts: Date.now()
+        });
+      } finally {
+        setBusy(false);
+        if (isOpen) input.focus();
       }
-
-      showTypingThenReply(reply);
     }
 
-    sendBtn.addEventListener('click', handleSend);
+    sendBtn.addEventListener('click', function () { sendMessage(input.value); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        handleSend();
+        sendMessage(input.value);
       }
     });
     input.addEventListener('input', function () {
-      sendBtn.disabled = input.value.trim().length === 0;
+      sendBtn.disabled = isBusy || input.value.trim().length === 0;
     });
 
     // ── Close on Escape ───────────────────────────────────────────────────
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && isOpen) setOpen(false);
     });
+
+    // ── Public API so pages (e.g. Cost Estimator) can open CarePilot ──────
+    window.CarePilot = {
+      open: function () { setOpen(true); },
+      close: function () { setOpen(false); },
+      openWithPrompt: function (promptText, contextOverride) {
+        if (!isOpen) setOpen(true);
+        if (promptText) {
+          setTimeout(function () { sendMessage(promptText, contextOverride); }, 180);
+        }
+      },
+      setLanguage: function (lang) {
+        try { localStorage.setItem(LANG_KEY, String(lang || 'en')); } catch (e) { /* ignore */ }
+      }
+    };
   }
 
   if (document.readyState === 'loading') {
