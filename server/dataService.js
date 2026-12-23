@@ -787,6 +787,21 @@ function checkSchemeEligibility(answers) {
     } else if (scheme.id === 'janaushadhi') {
       isEligible = true;
       reason = 'Universal access to generic medicines at 50–90% lower cost for all Indian citizens.';
+    } else if (scheme.matchingRules && Array.isArray(scheme.matchingRules.states)) {
+      const stateMatch = scheme.matchingRules.states.some(function (st) {
+        return state.toLowerCase().indexOf(st.toLowerCase()) !== -1;
+      });
+      if (stateMatch) {
+        const cap = scheme.matchingRules.maxIncome;
+        if (scheme.matchingRules.residentUniversal || !cap || annualIncome <= cap || /white|bpl|antyodaya|aay|nfsa|food security/i.test(rationCard)) {
+          isEligible = true;
+          reason = state + ' resident matching indicative criteria (' + scheme.coverageLimit + '). Verify card status on ' + scheme.officialPortal + '.';
+        } else {
+          reason = 'Available in ' + scheme.matchingRules.states.join('/') + ' (typical income ceiling ₹' + cap.toLocaleString('en-IN') + ' — verify card rules).';
+        }
+      } else {
+        reason = 'State-specific scheme for residents of ' + scheme.matchingRules.states.join(', ') + '.';
+      }
     }
 
     const summary = {
