@@ -152,6 +152,16 @@
       '  border-bottom-right-radius: 4px;',
       '}',
       '.cp-bubble strong { font-weight: 700; }',
+      '.cp-bubble .cp-heading { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 700; color: ' + COLORS.onSurface + '; font-size: 13.5px; margin-top: 6px; margin-bottom: 2px; }',
+      '.cp-bubble .cp-heading:first-child { margin-top: 0; }',
+      '.cp-bubble .cp-hr { border: none; border-top: 1px solid ' + COLORS.outlineVar + '; margin: 6px 0; opacity: 0.6; }',
+      '.cp-bubble .cp-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; background: rgba(0,97,148,0.09); color: ' + COLORS.primaryDark + '; padding: 1px 4px; border-radius: 4px; }',
+      '.cp-bubble .cp-link { color: ' + COLORS.primary + '; text-decoration: underline; font-weight: 600; }',
+      '.cp-bubble .cp-table-wrap { overflow-x: auto; margin: 6px 0; border-radius: 8px; border: 1px solid ' + COLORS.outlineVar + '; background: #ffffff; }',
+      '.cp-bubble table.cp-table { width: 100%; border-collapse: collapse; font-size: 11.5px; line-height: 15px; }',
+      '.cp-bubble table.cp-table th { background: ' + COLORS.surfaceHigh + '; color: ' + COLORS.onSurface + '; font-weight: 700; text-align: left; padding: 5px 7px; border-bottom: 1px solid ' + COLORS.outlineVar + '; white-space: nowrap; }',
+      '.cp-bubble table.cp-table td { padding: 4px 7px; border-bottom: 1px solid rgba(191,199,210,0.45); vertical-align: top; }',
+      '.cp-bubble table.cp-table tr:last-child td { border-bottom: none; }',
       '.cp-bubble .cp-bullet { display: flex; gap: 6px; margin-top: 2px; }',
       '.cp-bubble .cp-bullet-dot { color: ' + COLORS.primary + '; font-weight: 700; flex-shrink: 0; }',
       '.cp-bubble .cp-time {',
@@ -313,24 +323,111 @@
       return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
     }
 
-    // XSS-safe inline markdown renderer (**bold** and bullets, plain text nodes only)
+    // XSS-safe inline markdown renderer (**bold**, *italic*, `code`, safe [links](https://...))
     function appendInlineBold(container, text) {
-      var parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
-      parts.forEach(function (part) {
-        if (part.length > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
-          container.appendChild(el('strong', { textContent: part.slice(2, -2) }));
-        } else if (part) {
-          container.appendChild(document.createTextNode(part));
+      var pattern = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^\s)]+)\)|\*[^*\n]+\*)/g;
+      var str = String(text || '');
+      var lastIndex = 0;
+      var match;
+      while ((match = pattern.exec(str)) !== null) {
+        if (match.index > lastIndex) {
+          container.appendChild(document.createTextNode(str.slice(lastIndex, match.index)));
         }
-      });
+        var token = match[0];
+        if (token.slice(0, 2) === '**' && token.slice(-2) === '**') {
+          container.appendChild(el('strong', { textContent: token.slice(2, -2) }));
+        } else if (token[0] === '`' && token[token.length - 1] === '`') {
+          container.appendChild(el('code', { className: 'cp-code', textContent: token.slice(1, -1) }));
+        } else if (token[0] === '[' && match[2]) {
+          var closeBracket = token.indexOf('](');
+          var label = token.slice(1, closeBracket);
+          container.appendChild(el('a', {
+            className: 'cp-link',
+            href: match[2],
+            target: '_blank',
+            rel: 'noopener noreferrer',
+            textContent: label
+          }));
+        } else if (token[0] === '*' && token[token.length - 1] === '*' && token.length > 2) {
+          container.appendChild(el('em', { textContent: token.slice(1, -1) }));
+        } else {
+          container.appendChild(document.createTextNode(token));
+        }
+        lastIndex = pattern.lastIndex;
+      }
+      if (lastIndex < str.length) {
+        container.appendChild(document.createTextNode(str.slice(lastIndex)));
+      }
+    }
+
+    function parseTableCells(line) {
+      var cleaned = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+      return cleaned.split('|').map(function (c) { return c.trim(); });
+    }
+
+    function isTableSeparator(line) {
+      return /^\|?[\s:\-]+\|[\s:\-|]+\|?$/.test(line.trim());
     }
 
     function renderFormattedText(container, text) {
       var lines = String(text || '').split(/\r?\n/);
-      var first = true;
-      lines.forEach(function (line) {
+      var i = 0;
+      while (i < lines.length) {
+        var line = lines[i];
         var trimmed = line.trim();
+
+        // Horizontal rule
+        if (/^---+$/.test(trimmed)) {
+          container.appendChild(el('hr', { className: 'cp-hr' }));
+          i++;
+          continue;
+        }
+
+        // Markdown table
+        if (trimmed.indexOf('|') !== -1 && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+          var wrap = el('div', { className: 'cp-table-wrap' });
+          var table = el('table', { className: 'cp-table' });
+          var thead = el('thead');
+          var headRow = el('tr');
+          parseTableCells(line).forEach(function (cell) {
+            var th = el('th');
+            appendInlineBold(th, cell);
+            headRow.appendChild(th);
+          });
+          thead.appendChild(headRow);
+          table.appendChild(thead);
+
+          var tbody = el('tbody');
+          i += 2;
+          while (i < lines.length && lines[i].trim().indexOf('|') !== -1) {
+            var tr = el('tr');
+            parseTableCells(lines[i]).forEach(function (cell) {
+              var td = el('td');
+              appendInlineBold(td, cell);
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+            i++;
+          }
+          table.appendChild(tbody);
+          wrap.appendChild(table);
+          container.appendChild(wrap);
+          continue;
+        }
+
+        // Heading (#, ##, ###, ####)
+        var headingMatch = trimmed.match(/^#{1,4}\s+(.*)$/);
+        if (headingMatch) {
+          var h = el('div', { className: 'cp-heading' });
+          appendInlineBold(h, headingMatch[1]);
+          container.appendChild(h);
+          i++;
+          continue;
+        }
+
+        // Bullet or numbered list
         var bulletMatch = trimmed.match(/^(?:[•\-\*])\s+(.*)$/);
+        var numMatch = trimmed.match(/^(\d+\.)\s+(.*)$/);
         if (bulletMatch) {
           var row = el('div', { className: 'cp-bullet' });
           row.appendChild(el('span', { className: 'cp-bullet-dot', textContent: '•' }));
@@ -338,15 +435,22 @@
           appendInlineBold(content, bulletMatch[1]);
           row.appendChild(content);
           container.appendChild(row);
+        } else if (numMatch) {
+          var nRow = el('div', { className: 'cp-bullet' });
+          nRow.appendChild(el('span', { className: 'cp-bullet-dot', textContent: numMatch[1] }));
+          var nContent = el('span');
+          appendInlineBold(nContent, numMatch[2]);
+          nRow.appendChild(nContent);
+          container.appendChild(nRow);
         } else if (!trimmed) {
-          if (!first) container.appendChild(el('div', { style: 'height:6px;' }));
+          if (i > 0) container.appendChild(el('div', { style: 'height:5px;' }));
         } else {
           var p = el('div');
           appendInlineBold(p, line);
           container.appendChild(p);
         }
-        first = false;
-      });
+        i++;
+      }
     }
 
     function getCurrentPageContext(extra) {
