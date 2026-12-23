@@ -220,9 +220,12 @@ app.post('/api/carepilot', carepilotRateLimit, async function (req, res) {
         code: 'MISSING_API_KEY'
       });
     }
+    const isBusy = status === 503 || status === 429 || /UNAVAILABLE|high demand|RESOURCE_EXHAUSTED/i.test(err.message || '');
     res.status(status >= 400 && status < 600 ? status : 500).json({
-      error: 'CarePilot could not reach Gemini right now. Please try again in a moment.',
-      code: 'GEMINI_ERROR'
+      error: isBusy
+        ? 'Gemini is temporarily busy right now. Please tap send again in a few seconds.'
+        : 'CarePilot could not reach Gemini right now. Please try again in a moment.',
+      code: isBusy ? 'GEMINI_BUSY' : 'GEMINI_ERROR'
     });
   }
 });

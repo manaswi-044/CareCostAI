@@ -3,7 +3,13 @@
 const dataService = require('./dataService');
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
+const FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-flash-latest',
+  'gemini-flash-lite-latest'
+];
 const MAX_TOOL_ROUNDS = 5;
 
 function getCandidateModels() {
@@ -38,6 +44,7 @@ async function generateWithFallback(ai, params) {
         throw err;
       }
       console.warn('[carepilotAgent] Model ' + model + ' unavailable, trying fallback...');
+      await new Promise(function (resolve) { setTimeout(resolve, 600); });
     }
   }
   throw lastErr;

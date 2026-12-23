@@ -872,22 +872,44 @@
           return;
         }
         try {
+          var baseText = input.value.trim();
+          var lastFinal = '';
           recognition = new SpeechRec();
           recognition.lang = getSpeechLocale();
+          recognition.continuous = false;
           recognition.interimResults = false;
           recognition.maxAlternatives = 1;
           recognition.onstart = function () {
             isListening = true;
+            baseText = input.value.trim();
+            lastFinal = '';
             micBtn.classList.add('cp-listening');
             micIcon.textContent = 'mic_off';
             micBtn.setAttribute('aria-label', 'Stop voice input');
           };
           recognition.onresult = function (event) {
-            var transcript = event.results && event.results[0] && event.results[0][0]
-              ? String(event.results[0][0].transcript || '').trim()
-              : '';
-            if (transcript) {
-              input.value = (input.value ? input.value.trim() + ' ' : '') + transcript;
+            if (!event || !event.results) return;
+            // Rebuild from the latest recognition result list instead of appending
+            // repeatedly to input.value (prevents duplicated phrases in Chrome/Edge).
+            var parts = [];
+            for (var ri = 0; ri < event.results.length; ri++) {
+              var res = event.results[ri];
+              if (res && res[0] && res[0].transcript && res.isFinal !== false) {
+                var chunk = String(res[0].transcript).trim();
+                if (chunk && chunk !== parts[parts.length - 1]) parts.push(chunk);
+              }
+            }
+            var transcript = parts.join(' ').trim();
+            // Fallback for browsers that return a single non-flagged entry
+            if (!transcript && event.results.length > 0) {
+              var lastRes = event.results[event.results.length - 1];
+              if (lastRes && lastRes[0] && lastRes[0].transcript) {
+                transcript = String(lastRes[0].transcript).trim();
+              }
+            }
+            if (transcript && transcript !== lastFinal) {
+              lastFinal = transcript;
+              input.value = (baseText ? baseText + ' ' : '') + transcript;
               updateSendEnabled();
               input.focus();
             }
