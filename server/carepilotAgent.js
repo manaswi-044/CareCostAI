@@ -2,8 +2,46 @@
 
 const dataService = require('./dataService');
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite'];
 const MAX_TOOL_ROUNDS = 5;
+
+function getCandidateModels() {
+  const list = [DEFAULT_MODEL].concat(FALLBACK_MODELS);
+  return list.filter(function (m, i) { return m && list.indexOf(m) === i; });
+}
+
+function isRetryableModelError(err) {
+  const msg = String((err && err.message) || '');
+  const code = Number((err && (err.status || err.statusCode)) || 0);
+  return (
+    code === 404 || code === 429 || code === 503 || code === 500 ||
+    /UNAVAILABLE|high demand|NOT_FOUND|overloaded|RESOURCE_EXHAUSTED|no longer available/i.test(msg)
+  );
+}
+
+async function generateWithFallback(ai, params) {
+  const candidates = getCandidateModels();
+  let lastErr = null;
+  for (let i = 0; i < candidates.length; i++) {
+    const model = candidates[i];
+    try {
+      const response = await ai.models.generateContent({
+        model: model,
+        contents: params.contents,
+        config: params.config
+      });
+      return { response: response, model: model };
+    } catch (err) {
+      lastErr = err;
+      if (!isRetryableModelError(err) || i === candidates.length - 1) {
+        throw err;
+      }
+      console.warn('[carepilotAgent] Model ' + model + ' unavailable, trying fallback...');
+    }
+  }
+  throw lastErr;
+}
 
 const SYSTEM_INSTRUCTION = [
   'You are CarePilot, an empathetic, transparent healthcare affordability navigator for India inside CareCostAI.',
@@ -330,10 +368,10 @@ async function runCarePilotTurn(options) {
   const toolEvents = [];
   const usedTools = [];
   let finalText = '';
+  let modelUsed = DEFAULT_MODEL;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const response = await ai.models.generateContent({
-      model: DEFAULT_MODEL,
+    const gen = await generateWithFallback(ai, {
       contents: contents,
       config: {
         systemInstruction: SYSTEM_INSTRUCTION,
@@ -341,6 +379,8 @@ async function runCarePilotTurn(options) {
         tools: [{ functionDeclarations: toolDeclarations }]
       }
     });
+    const response = gen.response;
+    modelUsed = gen.model;
 
     const functionCalls = response.functionCalls;
     if (!functionCalls || functionCalls.length === 0) {
@@ -391,7 +431,7 @@ async function runCarePilotTurn(options) {
 
   return {
     reply: finalText,
-    model: DEFAULT_MODEL,
+    model: modelUsed,
     usedTools: usedTools,
     actions: deriveNavigationActions(toolEvents),
     disclaimer: 'Indicative estimates only. Verify actual tariffs, scheme eligibility, and insurance coverage directly with the hospital or official portal.'
@@ -463,8 +503,7 @@ async function analyzeMedicalDocument(options) {
 
   const promptText = buildUserPromptWithContext(question, options.context);
 
-  const response = await ai.models.generateContent({
-    model: DEFAULT_MODEL,
+  const gen = await generateWithFallback(ai, {
     contents: [
       {
         role: 'user',
@@ -479,12 +518,13 @@ async function analyzeMedicalDocument(options) {
       temperature: 0.2
     }
   });
+  const response = gen.response;
 
   const reply = response.text || 'I could not read clear details from this file. Please upload a brighter, sharper photo or PDF.';
 
   return {
     reply: reply,
-    model: DEFAULT_MODEL,
+    model: gen.model,
     usedTools: ['analyze_document'],
     actions: [
       { label: 'Compare Costs in Estimator', href: '../cost_estimator_benchmark/code.html', icon: 'calculate' },

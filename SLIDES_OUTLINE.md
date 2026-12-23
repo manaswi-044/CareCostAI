@@ -32,7 +32,7 @@ Use this outline directly for your **Gemini 4 Sprints** application slides (Goog
 ### Slide 4: How CarePilot Works (Gemini Tool Calling)
 - **Headline:** Grounded AI — never guesses prices or empanelment.
 - **Flow Diagram:**
-  `User Prompt / Context / Language` → `POST /api/carepilot (Cloud Run)` → `Gemini 2.5 Flash` ⇄ **6 Server-Side Tools**:
+  `User Prompt / Context / Language` → `POST /api/carepilot (Cloud Run)` → `Gemini 3.5 Flash-Lite` ⇄ **6 Server-Side Tools**:
   - `search_treatments` (cost tiers, CGHS, PM-JAY, Aarogyasri)
   - `search_facilities` (curated Hyderabad benchmarks + **30,273** Indian hospitals)
   - `estimate_out_of_pocket` (tier, room cap penalty, consumables, co-pay)
