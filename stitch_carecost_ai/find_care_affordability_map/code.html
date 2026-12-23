@@ -125,6 +125,93 @@
       </div>
     </section>
 
+    <!-- Full Treatment Journey & Transport Affordability Planner -->
+    <section id="journey-planner" class="px-4 pb-3 max-w-5xl mx-auto w-full">
+      <div class="bg-surface-container-lowest rounded-xl shadow-sm border border-primary/20 overflow-hidden">
+        <div class="px-4 py-3 bg-primary/5 border-b border-surface-container flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">route</span>
+            </span>
+            <div class="min-w-0">
+              <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold leading-tight">Plan Full Treatment Journey</h2>
+              <p class="font-caption text-caption text-on-surface-variant">Best + Affordable + Nearest hospital ranking including round-trip transport</p>
+            </div>
+          </div>
+          <button type="button" id="jp-toggle-btn" onclick="toggleJourneyPlanner()" class="h-8 px-3 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">
+            Hide
+          </button>
+        </div>
+
+        <div id="jp-body" class="p-4 flex flex-col gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div>
+              <label for="jp-treatment" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Treatment</label>
+              <select id="jp-treatment" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary">
+                <option value="cataract-surgery">Cataract Surgery</option>
+                <option value="knee-replacement">Knee Replacement</option>
+                <option value="normal-delivery">Normal Delivery</option>
+                <option value="hemodialysis">Dialysis (Monthly)</option>
+                <option value="mri-knee">MRI Knee</option>
+                <option value="angioplasty">Angioplasty</option>
+                <option value="laparoscopic-cholecystectomy">Gallbladder Surgery</option>
+              </select>
+            </div>
+            <div>
+              <label for="jp-financial" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Financial Condition</label>
+              <select id="jp-financial" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary">
+                <option value="bpl">BPL / Antyodaya (Strict Budget)</option>
+                <option value="low_income" selected>Low Income / White Card</option>
+                <option value="middle">Middle Income / Balanced</option>
+                <option value="comfortable">Insured / Quality Priority</option>
+              </select>
+            </div>
+            <div>
+              <label for="jp-transport" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Transport Mode</label>
+              <select id="jp-transport" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary">
+                <option value="bus">Public Bus / Metro</option>
+                <option value="auto" selected>Auto-Rickshaw</option>
+                <option value="cab">Cab / Ride-Share</option>
+                <option value="self">Own Vehicle (Fuel)</option>
+                <option value="ambulance">Ambulance (Non-Emergency)</option>
+              </select>
+            </div>
+            <div>
+              <label for="jp-budget" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Total Budget (₹, optional)</label>
+              <input id="jp-budget" type="number" min="0" step="500" placeholder="e.g. 10000" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary"/>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+            <div>
+              <label for="jp-city" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">City / Location</label>
+              <input id="jp-city" type="text" placeholder="Hyderabad (or Pune, Bengaluru…)" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary"/>
+            </div>
+            <div class="flex items-center gap-3 h-10 px-1">
+              <label class="flex items-center gap-1.5 font-caption text-caption font-semibold text-on-surface cursor-pointer">
+                <input id="jp-scheme" type="checkbox" checked class="accent-[#006194] w-4 h-4"/> PM-JAY / Scheme
+              </label>
+              <label class="flex items-center gap-1.5 font-caption text-caption font-semibold text-on-surface cursor-pointer">
+                <input id="jp-insurance" type="checkbox" class="accent-[#006194] w-4 h-4"/> Insurance
+              </label>
+            </div>
+            <button type="button" id="jp-gps-btn" onclick="useGpsForJourney()" class="h-10 px-3 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary font-label-sm text-label-sm font-semibold flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-[16px]">my_location</span>
+              <span id="jp-gps-label">Use My GPS</span>
+            </button>
+            <button type="button" id="jp-run-btn" onclick="runJourneyPlanner()" class="h-10 px-4 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition-all">
+              <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+              <span>Find Best Match</span>
+            </button>
+          </div>
+
+          <div id="jp-results" class="hidden flex flex-col gap-3 pt-2 border-t border-surface-container">
+            <!-- Dynamically populated by runJourneyPlanner() -->
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Facility List View -->
     <section class="px-4 pb-4 flex flex-col gap-3 max-w-5xl mx-auto w-full">
       <div class="flex items-center justify-between">
@@ -250,6 +337,11 @@
         activeTreatment = tId;
         const t = window.CareCostData.getTreatmentById(tId);
         if (t) document.getElementById('active-treatment-label').textContent = t.shortName;
+        const jpSel = document.getElementById('jp-treatment');
+        if (jpSel) {
+          const mapped = tId === 'lap-cholecystectomy' ? 'laparoscopic-cholecystectomy' : tId;
+          if ([...jpSel.options].some(o => o.value === mapped)) jpSel.value = mapped;
+        }
       }
       const status = document.getElementById('live-status');
       try {
@@ -725,6 +817,213 @@
       toast.classList.remove('opacity-0', 'pointer-events-none');
       toast.classList.add('opacity-100');
       setTimeout(() => { toast.classList.remove('opacity-100'); toast.classList.add('opacity-0', 'pointer-events-none'); }, 2500);
+    }
+
+    // ── Full Treatment Journey & Best-Affordable-Nearest Planner ──────────
+    let journeyCoords = null;
+
+    function toggleJourneyPlanner() {
+      const body = document.getElementById('jp-body');
+      const btn = document.getElementById('jp-toggle-btn');
+      const hidden = body.classList.toggle('hidden');
+      btn.textContent = hidden ? 'Show' : 'Hide';
+    }
+
+    function useGpsForJourney() {
+      const label = document.getElementById('jp-gps-label');
+      if (!navigator.geolocation) {
+        showToast('GPS is not supported in this browser.');
+        return;
+      }
+      label.textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          journeyCoords = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+          label.textContent = 'GPS Ready (' + pos.coords.latitude.toFixed(2) + ', ' + pos.coords.longitude.toFixed(2) + ')';
+          showToast('GPS location added to journey planner!');
+          runJourneyPlanner();
+        },
+        () => {
+          label.textContent = 'Use My GPS';
+          showToast('Location access denied — enter your city instead.');
+        },
+        { enableHighAccuracy: false, timeout: 10000 }
+      );
+    }
+
+    function escJ(val) {
+      return String(val || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function runJourneyPlanner() {
+      const resultsEl = document.getElementById('jp-results');
+      const runBtn = document.getElementById('jp-run-btn');
+      const treatmentId = document.getElementById('jp-treatment').value;
+      const financialTier = document.getElementById('jp-financial').value;
+      const transportMode = document.getElementById('jp-transport').value;
+      const budgetVal = Number(document.getElementById('jp-budget').value);
+      const city = document.getElementById('jp-city').value.trim();
+      const hasGovtScheme = document.getElementById('jp-scheme').checked;
+      const hasInsurance = document.getElementById('jp-insurance').checked;
+
+      const payload = {
+        treatmentId,
+        financialTier,
+        transportMode,
+        hasGovtScheme,
+        hasInsurance,
+        city: city || undefined,
+        budget: Number.isFinite(budgetVal) && budgetVal > 0 ? budgetVal : undefined,
+        latitude: journeyCoords ? journeyCoords.latitude : undefined,
+        longitude: journeyCoords ? journeyCoords.longitude : undefined
+      };
+
+      runBtn.disabled = true;
+      resultsEl.classList.remove('hidden');
+      resultsEl.innerHTML = '<div class="font-body-md text-on-surface-variant py-3 text-center">Calculating best hospital + travel + treatment journey…</div>';
+
+      try {
+        const res = await fetch('/api/journey', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not calculate journey.');
+        renderJourneyResults(data, payload);
+      } catch (err) {
+        resultsEl.innerHTML = `<div class="p-3 rounded-lg bg-error-container text-on-error-container font-caption text-caption">${escJ(err.message)} — start the Node server (<code>npm start</code>) to enable the live journey engine.</div>`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    function renderJourneyResults(data, reqPayload) {
+      const resultsEl = document.getElementById('jp-results');
+      const recs = data.recommendations || [];
+      if (recs.length === 0) {
+        resultsEl.innerHTML = '<div class="font-body-md text-on-surface-variant py-2">No hospitals matched that location. Try another city or leave City blank for Hyderabad benchmarks.</div>';
+        return;
+      }
+
+      const cardsHtml = recs.slice(0, 3).map((r, idx) => {
+        const isTop = idx === 0;
+        const badgeClass =
+          r.budgetStatus === 'within_budget' ? 'bg-tertiary-fixed text-on-tertiary-fixed' :
+          r.budgetStatus === 'stretch' ? 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]' :
+          r.budgetStatus === 'over_budget' ? 'bg-error-container text-on-error-container' :
+          'bg-surface-container text-primary';
+        const budgetLabel =
+          r.budgetStatus === 'within_budget' ? 'Within Budget' :
+          r.budgetStatus === 'stretch' ? 'Slight Stretch' :
+          r.budgetStatus === 'over_budget' ? 'Over Budget' :
+          (r.pricesVerified ? 'Score ' + r.overallScore + '/100' : 'Directory Listing');
+
+        const costSummary = r.pricesVerified
+          ? `
+            <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-surface-container-low text-center">
+              <div>
+                <div class="font-caption text-caption text-on-surface-variant">Treatment OOP</div>
+                <div class="font-label-md text-label-md font-bold text-on-surface">₹${r.estimatedTreatmentOOP.toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div class="font-caption text-caption text-on-surface-variant">Travel (${r.transport.visits}x)</div>
+                <div class="font-label-md text-label-md font-bold text-secondary">₹${r.transport.totalTransportCost.toLocaleString('en-IN')}</div>
+              </div>
+              <div>
+                <div class="font-caption text-caption text-on-surface-variant">Total Journey</div>
+                <div class="font-label-md text-label-md font-extrabold text-primary">₹${r.totalJourneyCost.toLocaleString('en-IN')}</div>
+              </div>
+            </div>`
+          : `
+            <div class="p-2.5 rounded-lg bg-surface-container-low font-caption text-caption text-on-surface-variant">
+              Est. travel (${r.transport.visits}x ${escJ(r.transport.modeLabel)}): <strong class="text-on-surface">₹${r.transport.totalTransportCost.toLocaleString('en-IN')}</strong> • Tariff not verified in directory — confirm directly with hospital.
+            </div>`;
+
+        return `
+          <div class="rounded-xl p-3 border ${isTop ? 'border-primary bg-primary/5' : 'border-surface-container bg-surface-bright'} flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
+                  ${isTop ? '<span class="px-2 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">#1 Best Match</span>' : `<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[10px] font-bold">#${idx + 1}</span>`}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escJ(budgetLabel)}</span>
+                  ${r.distanceKm !== null ? `<span class="font-caption text-caption text-on-surface-variant">${r.distanceKm} km</span>` : ''}
+                </div>
+                <div class="font-label-md text-label-md font-bold text-on-surface truncate">${escJ(r.shortName || r.name)}</div>
+                <div class="font-caption text-caption text-on-surface-variant">${escJ(r.typeBadge || r.type)} • ${escJ(r.area || r.city)}</div>
+              </div>
+              ${r.pricesVerified ? `<div class="shrink-0 text-right"><div class="font-headline-sm text-headline-sm font-extrabold text-primary leading-none">${r.overallScore}</div><div class="text-[10px] text-on-surface-variant font-semibold">FIT /100</div></div>` : ''}
+            </div>
+            ${costSummary}
+            <ul class="flex flex-col gap-0.5 pl-4 list-disc font-caption text-caption text-on-surface-variant">
+              ${(r.whyRecommended || []).slice(0, 3).map(reason => `<li>${escJ(reason)}</li>`).join('')}
+            </ul>
+          </div>`;
+      }).join('');
+
+      const timeline = data.journeyTimeline;
+      const timelineHtml = timeline && Array.isArray(timeline.steps)
+        ? `
+          <div class="rounded-xl p-3 bg-surface-container-low border border-surface-container flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="font-label-md text-label-md font-bold text-on-surface flex items-center gap-1">
+                <span class="material-symbols-outlined text-[16px] text-primary">timeline</span>
+                Full Treatment Journey at ${escJ(recs[0].shortName || recs[0].name)}
+              </div>
+              <span class="font-caption text-caption text-secondary font-semibold">${escJ(data.transportMode.label)} • ${data.treatment.visitsEstimated} round trips</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              ${timeline.steps.map(s => `
+                <div class="flex items-center justify-between gap-2 bg-surface-container-lowest rounded-lg px-2.5 py-2 border border-surface-container/70">
+                  <div class="min-w-0">
+                    <div class="font-caption text-caption font-bold text-on-surface">${s.step}. ${escJ(s.title)}</div>
+                    <div class="text-[11px] text-on-surface-variant">${escJ(s.duration)} • ${escJ(s.facility)}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    ${s.hasTrip ? `<div class="text-[11px] font-bold text-secondary">Travel ₹${s.travelCost.toLocaleString('en-IN')}</div>` : '<div class="text-[11px] text-outline">No trip</div>'}
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`
+        : '';
+
+      const schemesHtml = Array.isArray(data.eligibleSchemes) && data.eligibleSchemes.length > 0
+        ? `<div class="font-caption text-caption text-on-surface-variant"><strong>Matched schemes to check:</strong> ${data.eligibleSchemes.map(s => escJ(s.shortName)).join(', ')}</div>`
+        : '';
+
+      resultsEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="font-label-sm text-label-sm text-on-surface font-bold">
+            Top Recommendations for ${escJ(data.treatment.shortName)} (${escJ(data.profile.locationLabel)})
+          </div>
+          <button type="button" onclick="askCarePilotAboutJourney()" class="h-8 px-3 rounded-full bg-secondary-container/60 text-secondary font-caption text-caption font-bold flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">smart_toy</span> Explain with CarePilot
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">${cardsHtml}</div>
+        ${timelineHtml}
+        ${schemesHtml}
+        <p class="font-caption text-caption text-outline italic">${escJ(data.disclaimer)}</p>
+      `;
+
+      // Remember latest query for CarePilot shortcut
+      window.__lastJourneyQuery = reqPayload;
+    }
+
+    function askCarePilotAboutJourney() {
+      const q = window.__lastJourneyQuery || {};
+      const prompt =
+        'Plan my full treatment journey for ' + (q.treatmentId || 'cataract-surgery') +
+        (q.city ? ' in ' + q.city : ' in Hyderabad') +
+        ', financial condition: ' + (q.financialTier || 'low_income') +
+        ', transport mode: ' + (q.transportMode || 'auto') +
+        (q.budget ? ', total budget ₹' + q.budget : '') +
+        ', govt scheme: ' + (q.hasGovtScheme ? 'yes' : 'no') +
+        ', insurance: ' + (q.hasInsurance ? 'yes' : 'no') +
+        '. Recommend the best affordable nearest hospital including round-trip transport cost.';
+      if (window.CarePilot && typeof window.CarePilot.openWithPrompt === 'function') {
+        window.CarePilot.openWithPrompt(prompt, { treatmentId: q.treatmentId, city: q.city });
+      }
     }
 
     // Close modals on background click

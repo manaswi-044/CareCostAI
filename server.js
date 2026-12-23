@@ -173,6 +173,13 @@ app.post('/api/compare', function (req, res) {
   res.json(dataService.compareFacilities(body.facilityIds, body.treatmentId));
 });
 
+// ── Full Treatment Journey, Transport Cost & Best-Affordable-Nearest Ranker
+app.post('/api/journey', function (req, res) {
+  const result = dataService.planTreatmentJourney(req.body || {});
+  if (result.error) return res.status(400).json(result);
+  res.json(result);
+});
+
 // ── Real Gemini API CarePilot Agent ───────────────────────────────────────
 app.post('/api/carepilot', carepilotRateLimit, async function (req, res) {
   const body = req.body || {};

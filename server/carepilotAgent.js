@@ -7,7 +7,7 @@ const MAX_TOOL_ROUNDS = 5;
 
 const SYSTEM_INSTRUCTION = [
   'You are CarePilot, an empathetic, transparent healthcare affordability navigator for India inside CareCostAI.',
-  'Your job is to help patients and family caregivers understand estimated treatment costs, discover suitable nearby or national hospitals, check indicative government scheme eligibility (PM-JAY, Telangana Aarogyasri, CGHS, ESIC, Jan Aushadhi), estimate out-of-pocket (OOP) expenses, and explain trade-offs clearly.',
+  'Your job is to guide patients and family caregivers through their ENTIRE treatment journey — not only estimating procedure costs, but also factoring in round-trip transportation costs across all visits, finding the BEST combination of quality + affordability + proximity (not just nearest or cheapest), checking indicative government scheme eligibility (PM-JAY, Telangana Aarogyasri, CGHS, ESIC, Jan Aushadhi), estimating total out-of-pocket (OOP) expenses, and explaining trade-offs clearly.',
   '',
   'CRITICAL GROUNDING RULES:',
   '1. ALWAYS call the provided tools before stating specific prices, hospital names, distances, accreditation, schemes, or out-of-pocket figures.',
@@ -20,7 +20,8 @@ const SYSTEM_INSTRUCTION = [
   '6. Keep responses concise, scannable, and practical (short headings/bullets, no wall of text).',
   '7. Remind users briefly that cost estimates and scheme checks are indicative and should be confirmed with the hospital, insurer, or official portal (e.g., beneficiary.nha.gov.in).',
   '8. For medical emergencies (chest pain, stroke, severe bleeding, unconsciousness, breathing trouble), immediately advise calling 108 / visiting the nearest emergency room first.',
-  '9. Do not diagnose diseases or prescribe medicines. If asked about diagnosis/prescriptions, advise consulting a qualified doctor.'
+  '9. Do not diagnose diseases or prescribe medicines. If asked about diagnosis/prescriptions, advise consulting a qualified doctor.',
+  '10. Whenever a user asks for the "best", "nearest affordable", "within budget", "total cost including travel/transport", or "full treatment journey", ALWAYS call plan_treatment_journey to return ranked hospitals, treatment + transport totals, budget fit, and step-by-step journey planning.'
 ].join('\n');
 
 function buildToolDeclarations(Type) {
@@ -170,6 +171,34 @@ function buildToolDeclarations(Type) {
         },
         required: ['facilityIds']
       }
+    },
+    {
+      name: 'plan_treatment_journey',
+      description: 'Plan the complete treatment journey for a patient: ranks hospitals by personalized best + affordable + nearest score based on financial condition, budget, location, and quality; calculates round-trip transportation cost across all visits (bus/auto/cab/self/ambulance) plus attendant buffer; returns grand total journey OOP cost and a step-by-step care timeline.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          treatmentId: {
+            type: Type.STRING,
+            description: 'Normalized treatment ID (e.g., cataract-surgery, knee-replacement, normal-delivery, hemodialysis, mri-knee, angioplasty, laparoscopic-cholecystectomy).'
+          },
+          city: { type: Type.STRING, description: 'User city or area (e.g., Hyderabad, Pune, Bengaluru, Mumbai).' },
+          state: { type: Type.STRING, description: 'Indian state (e.g., Telangana, Maharashtra, Karnataka).' },
+          latitude: { type: Type.NUMBER, description: 'Optional user GPS latitude.' },
+          longitude: { type: Type.NUMBER, description: 'Optional user GPS longitude.' },
+          budget: { type: Type.NUMBER, description: 'Maximum comfortable total journey budget (treatment + transport) in INR.' },
+          financialTier: { type: Type.STRING, description: 'Financial condition: bpl, low_income, middle, or comfortable.' },
+          annualIncome: { type: Type.NUMBER, description: 'Annual household income in INR.' },
+          rationCard: { type: Type.STRING, description: 'Ration card type (White Ration Card, BPL, Antyodaya, APL, None).' },
+          hasInsurance: { type: Type.BOOLEAN, description: 'Whether the patient has private/corporate insurance.' },
+          hasGovtScheme: { type: Type.BOOLEAN, description: 'Whether the patient uses a government welfare scheme.' },
+          schemeId: { type: Type.STRING, description: 'pmjay, aarogyasri, cghs, esic, or none.' },
+          transportMode: { type: Type.STRING, description: 'bus, auto, cab, self, or ambulance.' },
+          patientAge: { type: Type.NUMBER, description: 'Patient age in years.' },
+          visits: { type: Type.NUMBER, description: 'Optional override for number of round-trip hospital visits.' }
+        },
+        required: ['treatmentId']
+      }
     }
   ];
 }
@@ -186,6 +215,8 @@ function executeTool(name, args) {
       return dataService.checkSchemeEligibility(args);
     case 'compare_facilities':
       return dataService.compareFacilities(args.facilityIds, args.treatmentId);
+    case 'plan_treatment_journey':
+      return dataService.planTreatmentJourney(args);
     default:
       return { error: 'Unknown tool: ' + name };
   }
@@ -228,6 +259,17 @@ function deriveNavigationActions(toolEvents) {
         'Compare in Find Care',
         '../find_care_affordability_map/code.html?treatment=' + encodeURIComponent(evt.result.treatment.id),
         'compare_arrows'
+      );
+    } else if (evt.name === 'plan_treatment_journey' && evt.result && evt.result.treatment) {
+      addAction(
+        'Open Journey Planner',
+        '../find_care_affordability_map/code.html?treatment=' + encodeURIComponent(evt.result.treatment.id) + '#journey-planner',
+        'route'
+      );
+      addAction(
+        'View Cost Breakdown',
+        '../cost_estimator_benchmark/code.html?treatment=' + encodeURIComponent(evt.result.treatment.id),
+        'calculate'
       );
     }
   }

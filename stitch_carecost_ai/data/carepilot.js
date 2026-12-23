@@ -16,6 +16,7 @@
     estimate_out_of_pocket: 'Cost Estimate',
     check_scheme_eligibility: 'Govt Schemes',
     compare_facilities: 'Comparison',
+    plan_treatment_journey: 'Journey Plan',
     analyze_document: 'Bill Explainer'
   };
 
@@ -23,10 +24,10 @@
   var ALLOWED_UPLOAD_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
   var STARTER_PROMPTS = [
-    'Cataract surgery under ₹15,000 in Hyderabad',
+    'Plan my cataract journey in Hyderabad under ₹5,000 by auto',
+    'Best affordable knee replacement for low-income family',
     'Do I qualify for PM-JAY? Age 68, income ₹2 lakh',
-    'Compare knee replacement cost tiers',
-    'Find hospitals in Pune'
+    'Find hospitals in Pune with travel estimate'
   ];
 
   function initCarePilot() {
@@ -527,7 +528,7 @@
       var bubble = el('div', { className: 'cp-bubble cp-bot' });
       renderFormattedText(
         bubble,
-        '**Hi! I\'m CarePilot**\nYour Gemini-powered care navigator. Tell me your treatment, city, budget, or upload a bill/prescription (📎) and I\'ll:\n• Search curated benchmarks & 30,273 Indian hospitals\n• Estimate out-of-pocket expenses\n• Check PM-JAY, Aarogyasri, CGHS & ESIC eligibility\n• Explain hospital bills & flag generic alternatives'
+        '**Hi! I\'m CarePilot**\nYour Gemini-powered full-journey care navigator. Tell me your treatment, location, budget, and transport preference (or upload a bill/prescription 📎) and I\'ll:\n• Recommend the **best + affordable + nearest** hospital for your finances\n• Estimate **treatment OOP + round-trip transport** across all visits\n• Check PM-JAY, Aarogyasri, CGHS & ESIC eligibility\n• Explain hospital bills & flag generic savings'
       );
       bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr() }));
       group.appendChild(bubble);

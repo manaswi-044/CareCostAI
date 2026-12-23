@@ -761,6 +761,450 @@ function compareFacilities(facilityIds, treatmentId) {
   };
 }
 
+// ── Full Treatment Journey, Transport Cost & Personalized Ranking Engine ───
+const TRANSPORT_MODES = {
+  bus: { id: 'bus', label: 'Public Bus / Metro', baseFare: 15, perKm: 2.5, minRoundTrip: 40, note: 'Estimated public transit fare for patient + attendant' },
+  auto: { id: 'auto', label: 'Auto-Rickshaw', baseFare: 30, perKm: 14, minRoundTrip: 90, note: 'Standard metered/shared auto-rickshaw estimate' },
+  cab: { id: 'cab', label: 'Cab / Ride-Share', baseFare: 50, perKm: 18, minRoundTrip: 160, note: 'Comfort ride estimate (recommended post-surgery)' },
+  self: { id: 'self', label: 'Own Vehicle (Fuel)', baseFare: 0, perKm: 8, minRoundTrip: 50, note: 'Approximate fuel + parking estimate' },
+  ambulance: { id: 'ambulance', label: 'Ambulance / Medical Transport', baseFare: 450, perKm: 28, minRoundTrip: 900, note: 'Non-emergency private ambulance estimate (108 is free in emergencies)' }
+};
+
+const TREATMENT_VISITS = {
+  'cataract-surgery': 4,
+  'knee-replacement': 5,
+  'normal-delivery': 4,
+  'hemodialysis': 10,
+  'mri-knee': 2,
+  'angioplasty': 4,
+  'laparoscopic-cholecystectomy': 4
+};
+
+const RANKING_WEIGHTS = {
+  bpl:         { affordability: 0.50, quality: 0.15, proximity: 0.15, protection: 0.20 },
+  low_income:  { affordability: 0.45, quality: 0.18, proximity: 0.17, protection: 0.20 },
+  middle:      { affordability: 0.35, quality: 0.28, proximity: 0.20, protection: 0.17 },
+  comfortable: { affordability: 0.18, quality: 0.42, proximity: 0.25, protection: 0.15 }
+};
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
+}
+
+function estimateTransportCost(distanceKm, modeId, visits, isInpatient) {
+  const mode = TRANSPORT_MODES[modeId] || TRANSPORT_MODES.auto;
+  const dist = Number.isFinite(Number(distanceKm)) && Number(distanceKm) > 0 ? Number(distanceKm) : 5;
+  const visitCount = Math.max(1, parseInt(visits, 10) || 3);
+
+  // Round-trip estimate per hospital visit
+  const oneWay = Math.round(mode.baseFare + dist * mode.perKm);
+  const perVisitRoundTrip = Math.max(mode.minRoundTrip, oneWay * 2);
+  const localTravelTotal = perVisitRoundTrip * visitCount;
+
+  // Out-of-city attendant/stay buffer when hospital is > 30 km away for inpatient/multi-day care
+  const attendantStayBuffer = dist > 30 && isInpatient ? 1800 : 0;
+
+  return {
+    mode: mode.id,
+    modeLabel: mode.label,
+    distanceKm: Math.round(dist * 10) / 10,
+    visits: visitCount,
+    oneWayFare: oneWay,
+    perVisitRoundTrip: perVisitRoundTrip,
+    localTravelTotal: localTravelTotal,
+    attendantStayBuffer: attendantStayBuffer,
+    totalTransportCost: localTravelTotal + attendantStayBuffer,
+    note: mode.note + (attendantStayBuffer > 0 ? ' + ₹1,800 out-of-city attendant/stay buffer.' : '')
+  };
+}
+
+function inferFinancialTier(params) {
+  const explicit = String(params.financialTier || '').toLowerCase();
+  if (RANKING_WEIGHTS[explicit]) return explicit;
+  const ration = String(params.rationCard || '');
+  const income = Number(params.annualIncome);
+  if (/bpl|antyodaya|aay/i.test(ration) || (Number.isFinite(income) && income > 0 && income <= 150000)) return 'bpl';
+  if (/white|food security|aarogyasri/i.test(ration) || (Number.isFinite(income) && income > 0 && income <= 300000)) return 'low_income';
+  if (Number.isFinite(income) && income >= 1200000) return 'comfortable';
+  return 'middle';
+}
+
+function qualityScoreForFacility(f) {
+  let score = 50;
+  if (typeof f.rating === 'number' && Number.isFinite(f.rating)) {
+    score = Math.round((Math.min(5, Math.max(1, f.rating)) / 5) * 80);
+  }
+  const acc = Array.isArray(f.accreditation) ? f.accreditation.join(' ').toLowerCase() : String(f.accreditation || '').toLowerCase();
+  if (acc.includes('jci')) score += 20;
+  else if (acc.includes('nabh')) score += 15;
+  else if (acc.includes('nabl') || acc.includes('who') || acc.includes('teaching')) score += 10;
+  return Math.min(100, score);
+}
+
+function buildCareJourneySteps(treatment, transport, hospitalSummary, treatmentOOP) {
+  const rawSteps = Array.isArray(treatment.carePath) ? treatment.carePath : [];
+  const totalVisits = transport.visits;
+  const travelPerVisit = transport.perVisitRoundTrip;
+
+  // Map carePath steps into an end-to-end journey including transport allocations
+  let visitsAssigned = 0;
+  let runningTotal = 0;
+
+  const steps = rawSteps.map(function (s, idx) {
+    // Allocate physical trips across steps that involve visiting a facility (exclude pure Home Care)
+    const isHome = /home care|home rehab|home \/ clinic/i.test(String(s.facility || '')) && !/clinic/i.test(String(s.facility || ''));
+    let travelCost = 0;
+    if (!isHome && visitsAssigned < totalVisits) {
+      travelCost = travelPerVisit;
+      visitsAssigned += 1;
+    }
+    const baseStepCost = Number(s.cost) || 0;
+    runningTotal += travelCost;
+    return {
+      step: s.step || idx + 1,
+      title: s.title,
+      duration: s.duration,
+      facility: s.facility,
+      support: s.support,
+      indicativeStepFee: baseStepCost,
+      travelCost: travelCost,
+      hasTrip: travelCost > 0
+    };
+  });
+
+  // If remaining dialysis/follow-up visits weren't yet attached to steps, append a travel line
+  if (visitsAssigned < totalVisits) {
+    const remaining = totalVisits - visitsAssigned;
+    steps.push({
+      step: steps.length + 1,
+      title: 'Additional Treatment / Follow-Up Visits (' + remaining + 'x)',
+      duration: 'During treatment cycle',
+      facility: hospitalSummary.shortName || hospitalSummary.name,
+      support: 'Plan return transport with attendant',
+      indicativeStepFee: 0,
+      travelCost: remaining * travelPerVisit,
+      hasTrip: true
+    });
+  }
+
+  return {
+    steps: steps,
+    estimatedTreatmentOOP: treatmentOOP,
+    estimatedTransportTotal: transport.totalTransportCost,
+    grandTotalJourneyCost: treatmentOOP !== null ? treatmentOOP + transport.totalTransportCost : null
+  };
+}
+
+function planTreatmentJourney(params) {
+  const p = params || {};
+  const treatment = getTreatmentById(p.treatmentId || 'cataract-surgery');
+  if (!treatment) {
+    return {
+      error: 'Unknown treatmentId. Use search_treatments first to find a valid treatment ID.',
+      availableTreatmentIds: treatments.map(function (t) { return t.id; })
+    };
+  }
+
+  const costKey = getFacilityCostKey(treatment.id);
+  const modeId = TRANSPORT_MODES[String(p.transportMode || '').toLowerCase()]
+    ? String(p.transportMode).toLowerCase()
+    : 'auto';
+  const visits = Number.isFinite(Number(p.visits)) && Number(p.visits) > 0
+    ? Math.min(30, parseInt(p.visits, 10))
+    : (TREATMENT_VISITS[treatment.id] || 4);
+  const isInpatient = /inpatient/i.test(String(treatment.typicalStay || ''));
+
+  const userLat = Number(p.latitude !== undefined ? p.latitude : p.lat);
+  const userLng = Number(p.longitude !== undefined ? p.longitude : p.lng);
+  const hasCoords = Number.isFinite(userLat) && Number.isFinite(userLng) && userLat >= -90 && userLat <= 90 && userLng >= -180 && userLng <= 180;
+
+  const city = String(p.city || '').trim();
+  const state = String(p.state || '').trim();
+  const budgetRaw = Number(p.budget);
+  const hasBudget = Number.isFinite(budgetRaw) && budgetRaw > 0;
+  const budget = hasBudget ? Math.round(budgetRaw) : null;
+
+  const financialTier = inferFinancialTier(p);
+  const weights = RANKING_WEIGHTS[financialTier];
+  const hasInsurance = Boolean(p.hasInsurance);
+  const hasGovtScheme = Boolean(p.hasGovtScheme);
+  const schemeId = String(p.schemeId || (financialTier === 'bpl' || financialTier === 'low_income' ? 'pmjay' : 'none')).toLowerCase();
+
+  // Check if user requested a non-Hyderabad city/state
+  const askingNonHyd =
+    (city && !/hyderabad|secunderabad|banjara|jubilee|mehdipatnam|somajiguda|abids|afzal/i.test(city)) ||
+    (state && !/telangana/i.test(state));
+
+  // 1) Evaluate curated cost-benchmarked Hyderabad hospitals
+  let curatedCandidates = curatedFacilities.filter(function (f) {
+    return f.procedureCosts && f.procedureCosts[costKey] !== null && f.procedureCosts[costKey] !== undefined;
+  });
+
+  if (askingNonHyd && !hasCoords) {
+    curatedCandidates = [];
+  } else if (hasCoords) {
+    // Only score curated Hyderabad facilities if user GPS is within 120 km of Hyderabad
+    curatedCandidates = curatedCandidates.filter(function (f) {
+      return haversineKm(userLat, userLng, f.lat, f.lng) <= 120;
+    });
+  }
+
+  const scoredCurated = curatedCandidates.map(function (f) {
+    const proc = f.procedureCosts[costKey];
+    const distKm = hasCoords ? haversineKm(userLat, userLng, f.lat, f.lng) : f.distanceKm;
+    const transport = estimateTransportCost(distKm, modeId, visits, isInpatient);
+
+    // Adjust estimated treatment OOP based on facility tier & user coverage
+    let treatmentOOP = proc.oopEstimated;
+    if (f.pricingTier === 'govt' && (hasGovtScheme || financialTier === 'bpl' || financialTier === 'low_income')) {
+      treatmentOOP = 0;
+    } else if (hasGovtScheme && (schemeId === 'pmjay' || schemeId === 'aarogyasri') &&
+      (f.govtSchemes.includes('PM-JAY') || f.govtSchemes.includes('Aarogyasri'))) {
+      treatmentOOP = f.pricingTier === 'trust' ? Math.min(treatmentOOP, Math.round(proc.typical * 0.10)) : Math.min(treatmentOOP, Math.round(proc.typical * 0.20));
+    } else if (!hasInsurance && !hasGovtScheme && f.pricingTier !== 'govt') {
+      // Uninsured self-pay reflects realistic typical benchmark rather than insured OOP
+      treatmentOOP = proc.typical;
+    }
+
+    const totalJourneyCost = treatmentOOP + transport.totalTransportCost;
+    const qualityScore = qualityScoreForFacility(f);
+    const proximityScore = Math.max(10, Math.min(100, Math.round(100 - distKm * 4.5)));
+
+    let protectionScore = 25;
+    if (f.govtSchemes.includes('PM-JAY') || f.govtSchemes.includes('Aarogyasri')) protectionScore += 45;
+    if (f.cashlessInsurance) protectionScore += 30;
+    protectionScore = Math.min(100, protectionScore);
+
+    return {
+      facility: f,
+      proc: proc,
+      distKm: distKm,
+      transport: transport,
+      treatmentOOP: treatmentOOP,
+      totalJourneyCost: totalJourneyCost,
+      qualityScore: qualityScore,
+      proximityScore: proximityScore,
+      protectionScore: protectionScore
+    };
+  });
+
+  // Normalize affordability across candidates + budget fit
+  const costs = scoredCurated.map(function (c) { return c.totalJourneyCost; });
+  const minCost = costs.length ? Math.min.apply(null, costs) : 0;
+  const maxCost = costs.length ? Math.max.apply(null, costs) : 1;
+
+  const rankedCurated = scoredCurated.map(function (item) {
+    let affordabilityScore = 100;
+    if (maxCost > minCost) {
+      affordabilityScore = Math.round(100 - ((item.totalJourneyCost - minCost) / (maxCost - minCost)) * 80);
+    }
+
+    let budgetStatus = 'no_budget_set';
+    let budgetDelta = null;
+    if (hasBudget) {
+      budgetDelta = budget - item.totalJourneyCost;
+      if (item.totalJourneyCost <= budget) {
+        budgetStatus = 'within_budget';
+        affordabilityScore = Math.min(100, affordabilityScore + 15);
+      } else if (item.totalJourneyCost <= budget * 1.15) {
+        budgetStatus = 'stretch';
+        affordabilityScore = Math.max(10, affordabilityScore - 15);
+      } else {
+        budgetStatus = 'over_budget';
+        affordabilityScore = Math.max(0, affordabilityScore - 35);
+      }
+    }
+
+    const overallScore = Math.round(
+      affordabilityScore * weights.affordability +
+      item.qualityScore * weights.quality +
+      item.proximityScore * weights.proximity +
+      item.protectionScore * weights.protection
+    );
+
+    const reasons = [];
+    if (item.totalJourneyCost === minCost) {
+      reasons.push('Lowest total journey cost (treatment + ' + visits + ' ' + item.transport.modeLabel.toLowerCase() + ' round trips).');
+    }
+    if (budgetStatus === 'within_budget') {
+      reasons.push('Fits inside your ₹' + budget.toLocaleString('en-IN') + ' budget with ₹' + budgetDelta.toLocaleString('en-IN') + ' buffer.');
+    } else if (budgetStatus === 'stretch') {
+      reasons.push('Slightly above budget by ₹' + Math.abs(budgetDelta).toLocaleString('en-IN') + ' — check govt scheme/negotiated ward.');
+    } else if (budgetStatus === 'over_budget') {
+      reasons.push('Exceeds your budget by ₹' + Math.abs(budgetDelta).toLocaleString('en-IN') + '.');
+    }
+    if (item.qualityScore >= 85) {
+      reasons.push('High clinical quality (' + item.facility.rating + '★, ' + item.facility.accreditation.slice(0, 2).join('/') + ').');
+    } else if (item.facility.pricingTier === 'trust') {
+      reasons.push('Non-profit trust pricing with strong quality (' + item.facility.rating + '★).');
+    }
+    if (item.distKm <= 4.5) {
+      reasons.push('Close by (' + item.distKm + ' km) — keeps travel fare to ₹' + item.transport.totalTransportCost.toLocaleString('en-IN') + ' across ' + visits + ' visits.');
+    }
+    if (item.facility.govtSchemes.length > 0) {
+      reasons.push('Accepts ' + item.facility.govtSchemes.slice(0, 3).join(', ') + '.');
+    }
+
+    return {
+      id: item.facility.id,
+      name: item.facility.name,
+      shortName: item.facility.shortName,
+      type: item.facility.type,
+      typeBadge: item.facility.typeBadge,
+      pricingTier: item.facility.pricingTier,
+      area: item.facility.area,
+      city: item.facility.city,
+      phone: item.facility.phone,
+      rating: item.facility.rating,
+      accreditation: item.facility.accreditation,
+      govtSchemes: item.facility.govtSchemes,
+      cashlessInsurance: item.facility.cashlessInsurance,
+      lat: item.facility.lat,
+      lng: item.facility.lng,
+      distanceKm: item.distKm,
+      pricesVerified: true,
+      overallScore: overallScore,
+      scores: {
+        affordability: affordabilityScore,
+        quality: item.qualityScore,
+        proximity: item.proximityScore,
+        protection: item.protectionScore
+      },
+      budgetStatus: budgetStatus,
+      budgetDelta: budgetDelta,
+      procedureCostRange: { min: item.proc.min, typical: item.proc.typical, max: item.proc.max },
+      estimatedTreatmentOOP: item.treatmentOOP,
+      transport: item.transport,
+      totalJourneyCost: item.totalJourneyCost,
+      packageNote: item.proc.packageNote,
+      whyRecommended: reasons.slice(0, 4)
+    };
+  }).sort(function (a, b) { return b.overallScore - a.overallScore; });
+
+  // 2) National government directory fallback (honest — distances + transport, pricesVerified: false)
+  let directoryRecommendations = [];
+  let directoryTotal = 0;
+  if (rankedCurated.length === 0) {
+    const dirRaw = searchDirectoryHospitals({
+      city: city,
+      state: state,
+      specialty: treatment.category,
+      limit: 60
+    });
+    const fallbackRaw = dirRaw.total > 0 ? dirRaw : searchDirectoryHospitals({ city: city, state: state, limit: 60 });
+    directoryTotal = fallbackRaw.total;
+
+    directoryRecommendations = fallbackRaw.results.map(function (h) {
+      const distKm = (hasCoords && h.latitude !== null && h.longitude !== null)
+        ? haversineKm(userLat, userLng, h.latitude, h.longitude)
+        : null;
+      const transport = estimateTransportCost(distKm !== null ? distKm : 6, modeId, visits, isInpatient);
+      const isGovt = /govt|government|public|district|civil|medical college|esi|cghs|phc|chc/i.test(h.name + ' ' + h.careType + ' ' + h.category);
+
+      return {
+        id: h.id,
+        name: h.name,
+        shortName: h.name,
+        type: h.careType || 'Hospital',
+        typeBadge: isGovt ? 'Govt / Public (verify)' : 'Directory Listing',
+        pricingTier: 'directory',
+        area: h.area || h.address,
+        city: h.city || h.district,
+        state: h.state,
+        phone: h.phone,
+        accreditation: h.accreditation ? [h.accreditation] : [],
+        lat: h.latitude,
+        lng: h.longitude,
+        distanceKm: distKm,
+        pricesVerified: false,
+        estimatedTreatmentOOP: null,
+        transport: transport,
+        totalJourneyCost: null,
+        whyRecommended: [
+          distKm !== null ? ('Approximately ' + distKm + ' km from your location.') : ('Located in ' + (h.city || h.district || h.state) + '.'),
+          isGovt ? 'Public/government hospital — typically lower cost; confirm exact tariff & scheme desk.' : 'Confirm procedure tariff, cashless TPA, and PM-JAY/state scheme desk directly.',
+          'Estimated travel across ' + visits + ' visits via ' + transport.modeLabel + ': ₹' + transport.totalTransportCost.toLocaleString('en-IN') + '.'
+        ]
+      };
+    });
+
+    if (hasCoords) {
+      directoryRecommendations.sort(function (a, b) {
+        const da = a.distanceKm === null ? 9999 : a.distanceKm;
+        const db = b.distanceKm === null ? 9999 : b.distanceKm;
+        return da - db;
+      });
+    }
+    directoryRecommendations = directoryRecommendations.slice(0, 6);
+  }
+
+  const topChoice = rankedCurated[0] || directoryRecommendations[0] || null;
+  const journeyTimeline = topChoice
+    ? buildCareJourneySteps(treatment, topChoice.transport, topChoice, topChoice.estimatedTreatmentOOP)
+    : null;
+
+  // Indicative scheme check if financial profile was supplied
+  const schemeSummary = checkSchemeEligibility({
+    age: p.patientAge || p.age || 45,
+    annualIncome: p.annualIncome || (financialTier === 'bpl' ? 120000 : financialTier === 'low_income' ? 220000 : 600000),
+    state: state || 'Telangana',
+    rationCard: p.rationCard || (financialTier === 'bpl' ? 'BPL' : financialTier === 'low_income' ? 'White Ration Card' : 'None'),
+    employment: p.employment || 'Private Firm / Self Employed'
+  });
+
+  // Also return general tier benchmark so non-Hyderabad users still get cost transparency
+  const tierEstimate = estimateOutOfPocket({
+    treatmentId: treatment.id,
+    facilityTier: financialTier === 'bpl' || financialTier === 'low_income' ? 'govt' : (financialTier === 'comfortable' ? 'privateTier1' : 'privateTier2'),
+    patientAge: p.patientAge || p.age || 45,
+    hasInsurance: hasInsurance,
+    hasGovtScheme: hasGovtScheme || financialTier === 'bpl' || financialTier === 'low_income',
+    schemeId: schemeId
+  });
+
+  return {
+    treatment: {
+      id: treatment.id,
+      name: treatment.name,
+      shortName: treatment.shortName,
+      category: treatment.category,
+      typicalStay: treatment.typicalStay,
+      recoveryDays: treatment.recoveryDays,
+      visitsEstimated: visits
+    },
+    profile: {
+      financialTier: financialTier,
+      budget: budget,
+      hasInsurance: hasInsurance,
+      hasGovtScheme: hasGovtScheme,
+      schemeId: schemeId,
+      locationLabel: hasCoords ? (userLat.toFixed(3) + ', ' + userLng.toFixed(3)) : (city || state || 'Hyderabad (curated default)'),
+      rankingWeights: weights
+    },
+    transportMode: TRANSPORT_MODES[modeId],
+    availableTransportModes: Object.values(TRANSPORT_MODES),
+    dataMode: rankedCurated.length > 0 ? 'curated_ranked' : 'national_directory',
+    recommendations: rankedCurated.length > 0 ? rankedCurated : directoryRecommendations,
+    directoryTotalMatches: directoryTotal,
+    tierBenchmark: tierEstimate.support,
+    tierCostRange: tierEstimate.costRange,
+    journeyTimeline: journeyTimeline,
+    eligibleSchemes: schemeSummary.matched.map(function (s) {
+      return { id: s.id, shortName: s.shortName, coverageLimit: s.coverageLimit };
+    }),
+    disclaimer: rankedCurated.length > 0
+      ? 'Recommendations combine sample Hyderabad treatment benchmarks, indicative local transport fares, and weighted quality/proximity scores. Verify actual tariffs and scheme coverage directly with the hospital.'
+      : 'Outside Hyderabad, hospitals come from the 30,273-hospital Indian government directory (pricesVerified=false). Verify procedure tariffs, scheme empanelment, and travel distance directly with the hospital.'
+  };
+}
+
 module.exports = {
   getStats: getStats,
   getMeta: getMeta,
@@ -770,5 +1214,6 @@ module.exports = {
   searchFacilities: searchFacilities,
   estimateOutOfPocket: estimateOutOfPocket,
   checkSchemeEligibility: checkSchemeEligibility,
-  compareFacilities: compareFacilities
+  compareFacilities: compareFacilities,
+  planTreatmentJourney: planTreatmentJourney
 };

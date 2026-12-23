@@ -18,6 +18,7 @@ Instead of giving generic chatbot advice or hallucinating hospital prices, CareP
 3. **`estimate_out_of_pocket`** — runs the deterministic OOP engine incorporating hospital tier, room category, insurance co-pay, non-payable consumables, room-rent cap proportionate deductions, and govt scheme support.
 4. **`check_scheme_eligibility`** — runs indicative eligibility checks across PM-JAY (including 70+ universal cover), Aarogyasri, CGHS, ESIC, and Jan Aushadhi.
 5. **`compare_facilities`** — compares hospitals side by side and truthfully flags when a specialty isn't offered.
+6. **`plan_treatment_journey`** — manages the **entire treatment journey**: ranks hospitals using a transparent **Best + Affordable + Nearest** weighted score tailored to the patient's financial condition and budget, estimates **round-trip transportation costs** across all visits (`bus`, `auto`, `cab`, `self`, `ambulance`) plus out-of-city attendant/stay buffers, and builds a step-by-step journey timeline (consult → diagnostics → procedure → recovery → follow-ups).
 
 In addition, **Multimodal Bill & Prescription Explainer** (`POST /api/carepilot/analyze-doc`) lets users upload a photo or PDF of a hospital estimate or prescription. Gemini reads only visible line items, flags likely non-payable consumables, lists smart billing-desk/TPA questions, and highlights potential **Jan Aushadhi** generic medicine alternatives to ask a doctor or pharmacist about.
 
@@ -30,7 +31,7 @@ In addition, **Multimodal Bill & Prescription Explainer** (`POST /api/carepilot/
 ## 4. Technical Architecture & Google Cloud Run
 - **Containerized single-service app (`Dockerfile`):** Node.js 20 Alpine image running Express on `$PORT` (`8080`), serving both the static frontend and REST/agent APIs.
 - **Security:** `GEMINI_API_KEY` stays strictly server-side (supports **Secret Manager** on Cloud Run), per-IP rate limiting protects API quota, JSON body limits enforce upload caps, and the frontend escapes all AI/user text safely (no XSS sinks).
-- **Live endpoints:** `/api/health`, `/api/meta`, `/api/hospitals/search`, `/api/facilities/search`, `/api/treatments/search`, `/api/estimate`, `/api/eligibility`, `/api/compare`, `/api/carepilot`, `/api/carepilot/analyze-doc`.
+- **Live endpoints:** `/api/health`, `/api/meta`, `/api/hospitals/search`, `/api/facilities/search`, `/api/treatments/search`, `/api/estimate`, `/api/eligibility`, `/api/compare`, `/api/journey`, `/api/carepilot`, `/api/carepilot/analyze-doc`.
 
 ## 5. Planned Next Steps (Post-Sprint)
 - Integrate verified state/PM-JAY empanelment feeds and live CGHS/NPPA tariff updates.
