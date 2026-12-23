@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-primary":"#ffffff","on-secondary-container":"#006f66","surface-dim":"#c7dcf4","on-tertiary-fixed-variant":"#005236","tertiary-fixed-dim":"#4edea3","on-surface-variant":"#3f4850","surface-container":"#e3efff","primary-fixed":"#cce5ff","primary":"#006194","on-tertiary-container":"#f5fff6","surface-container-lowest":"#ffffff","outline-variant":"#bfc7d2","on-primary-container":"#fdfcff","inverse-surface":"#1d3245","on-primary-fixed-variant":"#004b73","surface-tint":"#006398","on-primary-fixed":"#001d31","inverse-on-surface":"#e8f2ff","on-secondary-fixed":"#00201d","error":"#ba1a1a","error-container":"#ffdad6","on-secondary":"#ffffff","on-tertiary-fixed":"#002113","surface-variant":"#cfe5fd","surface-container-highest":"#cfe5fd","secondary-fixed":"#89f5e7","surface-bright":"#f7f9ff","tertiary":"#006947","on-secondary-fixed-variant":"#005049","secondary-fixed-dim":"#6bd8cb","secondary-container":"#86f2e4","primary-container":"#007bb9","inverse-primary":"#93ccff","on-error-container":"#93000a","on-surface":"#061d2f","tertiary-container":"#00855b","surface-container-high":"#d8eaff","on-background":"#061d2f","primary-fixed-dim":"#93ccff","surface":"#f7f9ff","tertiary-fixed":"#6ffbbe","outline":"#707881","on-error":"#ffffff","surface-container-low":"#edf4ff","background":"#f7f9ff","secondary":"#006a61","on-tertiary":"#ffffff"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"1rem","space-md":"1rem","gutter":"1rem","space-xs":"0.25rem","space-xl":"2.25rem","space-sm":"0.5rem","space-lg":"1.5rem"},fontFamily:{"label-sm":["Inter"],"body-md":["Inter"],"caption":["Inter"],"headline-md":["Plus Jakarta Sans"],"headline-xl":["Plus Jakarta Sans"],"headline-lg":["Plus Jakarta Sans"],"display-currency":["Plus Jakarta Sans"],"headline-lg-mobile":["Plus Jakarta Sans"],"display-currency-mobile":["Plus Jakarta Sans"],"body-lg-medium":["Inter"],"body-md-medium":["Inter"],"headline-xl-mobile":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"label-md":["Inter"],"body-lg":["Inter"]},fontSize:{"label-sm":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"caption":["11px",{"lineHeight":"14px","fontWeight":"500"}],"headline-md":["20px",{"lineHeight":"28px","fontWeight":"600"}],"headline-xl":["36px",{"lineHeight":"44px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-lg":["28px",{"lineHeight":"36px","letterSpacing":"-0.015em","fontWeight":"700"}],"display-currency":["40px",{"lineHeight":"48px","letterSpacing":"-0.03em","fontWeight":"800"}],"headline-lg-mobile":["24px",{"lineHeight":"30px","letterSpacing":"-0.01em","fontWeight":"700"}],"display-currency-mobile":["32px",{"lineHeight":"38px","letterSpacing":"-0.02em","fontWeight":"800"}],"body-lg-medium":["16px",{"lineHeight":"24px","fontWeight":"500"}],"body-md-medium":["14px",{"lineHeight":"20px","fontWeight":"500"}],"headline-xl-mobile":["28px",{"lineHeight":"34px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-sm":["18px",{"lineHeight":"24px","fontWeight":"600"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.01em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}]}}}}</script>
   <style>
@@ -104,39 +106,21 @@
       </div>
     </section>
 
-    <!-- Affordability Mock Map Banner -->
+    <!-- Interactive Affordability Map (Leaflet + OpenStreetMap) -->
     <section class="px-4 pt-3 max-w-5xl mx-auto w-full">
-      <div class="relative w-full h-48 rounded-xl overflow-hidden shadow-sm bg-surface-container mb-3">
-        <div class="w-full h-full bg-cover bg-center"
-          style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBKQT1vBF4I2KAmL2MrYFCymAJy6VkQH6UTJVpdVFRxPA3ggRFipUkbmJCGOoXPS9j6jg_N97kLqYhU2aBvsc5uIsGVNJ2TcWNMvQd1IqG4kkEFYxcpAGkAQdIS4iq8bPFnI51wdP4XHJllz3pPvp0Bc7qe_czyTJj4DcB4Sufr8w2hbePft8S9PDyBX5sAIsfpjE3jzFyqMWgLnjKNVrS21UyvEWLEJxXLnQqJHN6mXzFinEF6NB3K');
-          filter: saturate(0.6) brightness(0.85);">
-        </div>
-        <div class="absolute inset-0 bg-gradient-to-t from-inverse-surface/70 via-transparent to-transparent"></div>
+      <div class="relative w-full h-64 sm:h-72 rounded-xl overflow-hidden shadow-sm bg-surface-container mb-3 border border-surface-container-high" style="isolation: isolate; z-index: 1;">
+        <div id="carecost-leaflet-map" class="w-full h-full"></div>
         <!-- OOP Color Legend -->
-        <div class="absolute top-2 left-2 right-2 bg-surface/90 backdrop-blur-md rounded-lg px-3 py-1.5 flex items-center justify-between shadow-sm">
-          <span class="font-caption text-caption text-on-surface font-bold">OOP Cost Map</span>
-          <div class="flex items-center gap-2">
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-tertiary inline-block"></span><span class="font-caption text-caption">₹0-5k</span></span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-secondary inline-block"></span><span class="font-caption text-caption">₹5-15k</span></span>
-            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-primary inline-block"></span><span class="font-caption text-caption">₹15k+</span></span>
-          </div>
+        <div class="absolute top-2 right-2 bg-surface/95 backdrop-blur-md rounded-lg px-2.5 py-1.5 flex items-center gap-2 shadow-sm border border-outline-variant/40" style="z-index: 500;">
+          <span class="font-caption text-caption text-on-surface font-bold hidden sm:inline">Legend</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-tertiary inline-block"></span><span class="font-caption text-caption">Govt</span></span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-secondary inline-block"></span><span class="font-caption text-caption">Trust</span></span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span><span class="font-caption text-caption">Private</span></span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-outline inline-block"></span><span class="font-caption text-caption">Directory</span></span>
         </div>
-        <!-- Map Pins (static prototype visual) -->
-        <div class="absolute top-16 left-10 flex flex-col items-center animate-bounce">
-          <span class="px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary text-[10px] font-bold shadow-md">₹0–2.5k</span>
-          <span class="material-symbols-outlined text-tertiary text-[26px] drop-shadow" style="font-variation-settings:'FILL' 1">location_on</span>
-        </div>
-        <div class="absolute top-12 right-20 flex flex-col items-center">
-          <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary text-[10px] font-bold shadow-md">₹18-28k</span>
-          <span class="material-symbols-outlined text-primary-container text-[26px] drop-shadow" style="font-variation-settings:'FILL' 1">location_on</span>
-        </div>
-        <div class="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center">
-          <span class="px-2 py-0.5 rounded-full bg-secondary text-on-secondary text-[10px] font-bold shadow-md">₹6-12k</span>
-          <span class="material-symbols-outlined text-secondary text-[26px] drop-shadow" style="font-variation-settings:'FILL' 1">location_on</span>
-        </div>
-        <div class="absolute bottom-3 left-3 text-on-primary font-caption text-caption font-semibold flex items-center gap-1">
-          <span class="material-symbols-outlined text-[14px]">travel_explore</span>
-          Hyderabad Region • Mock affordability visualization
+        <div id="map-status-pill" class="absolute bottom-2 left-2 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-full text-on-surface font-caption text-caption font-semibold flex items-center gap-1 shadow-sm border border-outline-variant/30" style="z-index: 500;">
+          <span class="material-symbols-outlined text-[13px] text-primary">travel_explore</span>
+          <span id="map-status-text">OpenStreetMap • Loading markers…</span>
         </div>
       </div>
     </section>
@@ -356,6 +340,91 @@
       renderFacilities();
     }
 
+    let leafletMap = null;
+    let mapMarkersLayer = null;
+
+    function ensureLeafletMap() {
+      const container = document.getElementById('carecost-leaflet-map');
+      const statusText = document.getElementById('map-status-text');
+      if (!container) return null;
+      if (typeof L === 'undefined') {
+        if (statusText) statusText.textContent = 'Map tiles unavailable offline — list view active';
+        return null;
+      }
+      if (!leafletMap) {
+        leafletMap = L.map(container, { zoomControl: true, scrollWheelZoom: false }).setView([17.4126, 78.4482], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap',
+          maxZoom: 18
+        }).addTo(leafletMap);
+        mapMarkersLayer = L.layerGroup().addTo(leafletMap);
+      }
+      return leafletMap;
+    }
+
+    function escapePopupText(val) {
+      return String(val || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function updateMapMarkers(results) {
+      const statusText = document.getElementById('map-status-text');
+      const map = ensureLeafletMap();
+      if (!map || !mapMarkersLayer) return;
+
+      mapMarkersLayer.clearLayers();
+      const coords = [];
+      const maxPins = 50;
+
+      results.slice(0, maxPins).forEach(f => {
+        const lat = Number(f.lat);
+        const lng = Number(f.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const color =
+          f.pricingTier === 'govt' ? '#006947' :
+          f.pricingTier === 'trust' ? '#006a61' :
+          (f.pricingTier && f.pricingTier.startsWith('private')) ? '#006194' :
+          '#707881';
+
+        const costData = activeTreatment && f.procedureCosts ? f.procedureCosts[activeTreatment] : null;
+        const priceLine = costData
+          ? `<div style="font-weight:700;color:#006947;margin-top:3px;">Est. OOP: ₹${costData.oopEstimated.toLocaleString('en-IN')}</div>`
+          : (f.pricingTier === 'directory'
+              ? '<div style="font-size:11px;color:#3f4850;margin-top:3px;">Directory listing — verify prices</div>'
+              : '');
+
+        const safeId = escapePopupText(f.id).replace(/'/g, "\\'");
+        const popupHtml = `
+          <div style="font-family:Inter,sans-serif;min-width:170px;line-height:1.35;">
+            <div style="font-weight:700;color:#061d2f;font-size:13px;">${escapePopupText(f.shortName || f.name)}</div>
+            <div style="font-size:11px;color:#3f4850;">${escapePopupText(f.typeBadge || f.type)} • ${escapePopupText(f.area || f.city)}</div>
+            ${priceLine}
+            <button type="button" onclick="openDetailModal('${safeId}')" style="margin-top:6px;padding:4px 10px;border:none;border-radius:6px;background:#006194;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">View Details</button>
+          </div>`;
+
+        const marker = L.circleMarker([lat, lng], {
+          radius: f.pricingTier === 'directory' ? 6 : 8,
+          fillColor: color,
+          color: '#ffffff',
+          weight: 2,
+          opacity: 1,
+          fillOpacity: 0.9
+        }).bindPopup(popupHtml);
+
+        marker.addTo(mapMarkersLayer);
+        coords.push([lat, lng]);
+      });
+
+      if (coords.length === 1) {
+        map.setView(coords[0], 14);
+      } else if (coords.length > 1) {
+        map.fitBounds(coords, { padding: [28, 28], maxZoom: 14 });
+      }
+      if (statusText) {
+        statusText.textContent = coords.length + ' mapped on OpenStreetMap' + (results.length > maxPins ? ' (top ' + maxPins + ')' : '');
+      }
+    }
+
     function renderFacilities() {
       const criteria = {
         treatmentId: activeTreatment || null,
@@ -371,6 +440,7 @@
       const container = document.getElementById('facilities-container');
       container.innerHTML = '';
       results.forEach((f, idx) => renderFacilityCard(f, idx === 0, container));
+      updateMapMarkers(results);
     }
 
     function renderFacilityCard(facility, isTopMatch, container) {
