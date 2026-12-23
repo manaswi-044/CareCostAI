@@ -17,6 +17,7 @@
     check_scheme_eligibility: 'Govt Schemes',
     compare_facilities: 'Comparison',
     plan_treatment_journey: 'Journey Plan',
+    lookup_official_caps_and_generics: 'Official Caps',
     analyze_document: 'Bill Explainer'
   };
 

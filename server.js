@@ -155,6 +155,22 @@ app.get('/api/treatments/search', function (req, res) {
   res.json({ treatments: dataService.searchTreatments(req.query.q) });
 });
 
+// ── Official NPPA Price Caps, PM-JAY References & Jan Aushadhi Generics ───
+app.get('/api/tariffs/official', function (req, res) {
+  res.json(dataService.lookupOfficialCapsAndGenerics({
+    query: req.query.q,
+    treatmentId: req.query.treatmentId
+  }));
+});
+
+app.get('/api/medicines/search', function (req, res) {
+  res.json(dataService.searchGenericMedicines({
+    q: req.query.q,
+    treatmentId: req.query.treatmentId,
+    limit: req.query.limit
+  }));
+});
+
 // ── Deterministic cost & eligibility APIs ─────────────────────────────────
 app.post('/api/estimate', function (req, res) {
   const result = dataService.estimateOutOfPocket(req.body || {});

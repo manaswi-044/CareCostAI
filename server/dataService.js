@@ -9,6 +9,119 @@ const treatments = require(path.join(DATA_DIR, 'treatments.js'));
 const curatedFacilities = require(path.join(DATA_DIR, 'facilities.js'));
 const governmentSchemes = require(path.join(DATA_DIR, 'governmentSchemes.js'));
 const insuranceRules = require(path.join(DATA_DIR, 'insurance.js'));
+const officialTariffs = require(path.join(DATA_DIR, 'officialTariffs.js'));
+
+// Load optional dropped-in full official PMBJP (Jan Aushadhi) catalog CSV/JSON if present
+let janAushadhiCatalog = [];
+let janAushadhiMode = 'verified_sample';
+
+function parseSimpleCsv(text) {
+  const rows = [];
+  let row = [];
+  let val = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (quoted && text[i + 1] === '"') { val += '"'; i++; }
+      else quoted = !quoted;
+    } else if (ch === ',' && !quoted) {
+      row.push(val.trim());
+      val = '';
+    } else if ((ch === '\n' || ch === '\r') && !quoted) {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(val.trim());
+      if (row.some(Boolean)) rows.push(row);
+      row = [];
+      val = '';
+    } else {
+      val += ch;
+    }
+  }
+  if (val || row.length > 0) { row.push(val.trim()); rows.push(row); }
+  return rows;
+}
+
+(function loadJanAushadhiCatalog() {
+  const jsonDropin = path.join(DATA_DIR, 'janAushadhiCatalog.json');
+  const csvDropin = path.join(DATA_DIR, 'janAushadhiCatalog.csv');
+
+  try {
+    if (fs.existsSync(jsonDropin)) {
+      const parsed = JSON.parse(fs.readFileSync(jsonDropin, 'utf8'));
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        janAushadhiCatalog = parsed.map(function (r) {
+          const name = String(r.genericName || r['Generic Name'] || r.name || r.drugName || '').trim();
+          const unit = String(r.unitSize || r['Unit Size'] || r.unit || r.packSize || '').trim();
+          const group = String(r.therapeuticGroup || r['Group Name'] || r.group || r.category || '').trim();
+          const rawMrp = Number(String(r.mrpInr || r.MRP || r.mrp || r.price || '').replace(/[^\d.]/g, ''));
+          const code = String(r.drugCode || r['Drug Code'] || r.code || '').trim();
+          return {
+            drugCode: code || undefined,
+            genericName: name,
+            therapeuticGroup: group || 'Generic Medicine',
+            unitSize: unit || 'Standard pack',
+            mrpInr: Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : null,
+            mrpRange: Number.isFinite(rawMrp) && rawMrp > 0 ? ('₹' + rawMrp.toFixed(2)) : String(r.mrpRange || 'Verify at Kendra'),
+            relatedTreatments: Array.isArray(r.relatedTreatments) ? r.relatedTreatments : [],
+            _haystack: [name, group, code].join(' ').toLowerCase()
+          };
+        }).filter(function (x) { return x.genericName; });
+        if (janAushadhiCatalog.length > 0) {
+          janAushadhiMode = 'official_dropin_json';
+          return;
+        }
+      }
+    } else if (fs.existsSync(csvDropin)) {
+      const rows = parseSimpleCsv(fs.readFileSync(csvDropin, 'utf8'));
+      if (rows.length > 1) {
+        const headers = rows[0].map(function (h) { return h.replace(/^\uFEFF/, '').toLowerCase(); });
+        const findCol = function (patterns) {
+          return headers.findIndex(function (h) { return patterns.some(function (p) { return h.includes(p); }); });
+        };
+        const nameIdx = findCol(['generic name', 'medicine', 'product', 'name']);
+        const unitIdx = findCol(['unit size', 'unit', 'pack']);
+        const grpIdx = findCol(['group', 'category', 'therapeutic']);
+        const mrpIdx = findCol(['mrp', 'price']);
+        const codeIdx = findCol(['drug code', 'code']);
+
+        if (nameIdx !== -1) {
+          janAushadhiCatalog = rows.slice(1).map(function (cols) {
+            const name = String(cols[nameIdx] || '').trim();
+            const unit = unitIdx !== -1 ? String(cols[unitIdx] || '').trim() : '';
+            const group = grpIdx !== -1 ? String(cols[grpIdx] || '').trim() : '';
+            const code = codeIdx !== -1 ? String(cols[codeIdx] || '').trim() : '';
+            const rawMrp = mrpIdx !== -1 ? Number(String(cols[mrpIdx] || '').replace(/[^\d.]/g, '')) : NaN;
+            return {
+              drugCode: code || undefined,
+              genericName: name,
+              therapeuticGroup: group || 'Generic Medicine',
+              unitSize: unit || 'Standard pack',
+              mrpInr: Number.isFinite(rawMrp) && rawMrp > 0 ? rawMrp : null,
+              mrpRange: Number.isFinite(rawMrp) && rawMrp > 0 ? ('₹' + rawMrp.toFixed(2)) : 'Verify at Kendra',
+              relatedTreatments: [],
+              _haystack: [name, group, code].join(' ').toLowerCase()
+            };
+          }).filter(function (x) { return x.genericName; });
+          if (janAushadhiCatalog.length > 0) {
+            janAushadhiMode = 'official_dropin_csv';
+            return;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[dataService] Failed to load Jan Aushadhi drop-in catalog:', err.message);
+  }
+
+  // Fallback to verified sample dataset from official pmbi.co.in references
+  janAushadhiCatalog = officialTariffs.janAushadhiSample.map(function (item) {
+    return Object.assign({}, item, {
+      _haystack: [item.genericName, item.therapeuticGroup, (item.relatedTreatments || []).join(' ')].join(' ').toLowerCase()
+    });
+  });
+  janAushadhiMode = 'verified_sample';
+})();
 
 // Load the 30,273-record Indian government hospital directory once at startup
 let directoryIndex = [];
@@ -141,7 +254,10 @@ function getStats() {
     directoryHospitals: directoryIndex.length,
     statesCovered: directoryStates.length,
     governmentSchemes: governmentSchemes.length,
-    insuranceProviders: insuranceRules.providers.length
+    insuranceProviders: insuranceRules.providers.length,
+    nppaCapGroups: Object.keys(officialTariffs.nppaCaps).length,
+    janAushadhiItems: janAushadhiCatalog.length,
+    janAushadhiMode: janAushadhiMode
   };
 }
 
@@ -1205,6 +1321,123 @@ function planTreatmentJourney(params) {
   };
 }
 
+function searchGenericMedicines(options) {
+  const opts = options || {};
+  const q = String(opts.q || opts.query || '').trim().toLowerCase();
+  const normTid = opts.treatmentId ? normalizeTreatmentId(opts.treatmentId) : null;
+  const limitRaw = parseInt(opts.limit, 10);
+  const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(limitRaw, 1), 40) : 12;
+
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+  let matches = janAushadhiCatalog.filter(function (item) {
+    if (normTid && Array.isArray(item.relatedTreatments) && item.relatedTreatments.indexOf(normTid) !== -1) {
+      if (tokens.length === 0) return true;
+    }
+    if (tokens.length > 0) {
+      return tokens.every(function (t) { return item._haystack.includes(t); });
+    }
+    return !normTid;
+  });
+
+  // If user combined treatmentId + unmatched query tokens, fall back to token search across whole catalog
+  if (matches.length === 0 && normTid && tokens.length > 0) {
+    matches = janAushadhiCatalog.filter(function (item) {
+      return tokens.every(function (t) { return item._haystack.includes(t); });
+    });
+  }
+
+  return {
+    catalogMode: janAushadhiMode,
+    totalCatalogItems: janAushadhiCatalog.length,
+    matchedCount: matches.length,
+    source: officialTariffs.janAushadhiMeta.source,
+    sourceUrl: officialTariffs.janAushadhiMeta.sourceUrl,
+    portalUrl: officialTariffs.janAushadhiMeta.portalUrl,
+    disclaimer: officialTariffs.janAushadhiMeta.disclaimer,
+    results: matches.slice(0, limit).map(function (m) {
+      return {
+        drugCode: m.drugCode,
+        genericName: m.genericName,
+        therapeuticGroup: m.therapeuticGroup,
+        unitSize: m.unitSize,
+        mrpInr: m.mrpInr,
+        mrpRange: m.mrpRange
+      };
+    })
+  };
+}
+
+function lookupOfficialCapsAndGenerics(options) {
+  const opts = options || {};
+  const q = String(opts.query || opts.q || '').trim().toLowerCase();
+  const normTid = opts.treatmentId ? normalizeTreatmentId(opts.treatmentId) : null;
+
+  const nppaMatches = [];
+  Object.keys(officialTariffs.nppaCaps).forEach(function (key) {
+    const cap = officialTariffs.nppaCaps[key];
+    const tidHit = normTid && cap.treatmentIds.indexOf(normTid) !== -1;
+    const kwHit =
+      (key === 'coronary-stents' && /stent|des|bms|angioplasty|ptca|cardiac|heart|nppa/.test(q)) ||
+      (key === 'knee-implants' && /knee|implant|femoral|tibial|patella|cocr|titanium|oxzr|tkr|ortho|nppa/.test(q));
+    if (tidHit || kwHit || (!q && !normTid)) {
+      nppaMatches.push(cap);
+    }
+  });
+
+  const pmjayMatches = [];
+  Object.keys(officialTariffs.pmjayReferences).forEach(function (tid) {
+    const ref = officialTariffs.pmjayReferences[tid];
+    if (normTid === tid || (q && (tid.includes(q) || q.includes('pmjay') || q.includes('pm-jay') || q.includes('ayushman') || ref.scheme.toLowerCase().includes(q)))) {
+      pmjayMatches.push(ref);
+    }
+  });
+
+  // Search Jan Aushadhi generics using query tokens (split commas/and for multi-drug questions)
+  let genericResults = [];
+  let genericMeta = null;
+  const subQueries = q
+    ? q.split(/[,;&]|\band\b/i).map(function (s) { return s.replace(/\b(nppa|cap|ceiling|price|generic|jan|aushadhi|pmbjp|pmjay|pm-jay|for|after|the|of|in|what|is)\b/gi, ' ').trim(); }).filter(function (s) { return s.length >= 3; })
+    : [];
+
+  if (subQueries.length > 0) {
+    const seen = new Set();
+    subQueries.forEach(function (sq) {
+      const r = searchGenericMedicines({ query: sq, limit: 6 });
+      genericMeta = r;
+      r.results.forEach(function (m) {
+        if (!seen.has(m.genericName)) {
+          seen.add(m.genericName);
+          genericResults.push(m);
+        }
+      });
+    });
+  }
+
+  if (genericResults.length === 0) {
+    const fallback = searchGenericMedicines({ treatmentId: normTid || undefined, query: normTid ? '' : q, limit: 8 });
+    genericMeta = fallback;
+    genericResults = fallback.results;
+  }
+
+  return {
+    query: q,
+    treatmentId: normTid,
+    nppaCeilingPrices: nppaMatches,
+    pmjayPackageReferences: pmjayMatches,
+    janAushadhiGenerics: {
+      catalogMode: genericMeta ? genericMeta.catalogMode : janAushadhiMode,
+      totalCatalogItems: janAushadhiCatalog.length,
+      source: officialTariffs.janAushadhiMeta.source,
+      sourceUrl: officialTariffs.janAushadhiMeta.sourceUrl,
+      portalUrl: officialTariffs.janAushadhiMeta.portalUrl,
+      basketSizeNote: officialTariffs.janAushadhiMeta.basketSizeNote,
+      disclaimer: officialTariffs.janAushadhiMeta.disclaimer,
+      results: genericResults.slice(0, 12)
+    }
+  };
+}
+
 module.exports = {
   getStats: getStats,
   getMeta: getMeta,
@@ -1216,5 +1449,7 @@ module.exports = {
   checkSchemeEligibility: checkSchemeEligibility,
   compareFacilities: compareFacilities,
   planTreatmentJourney: planTreatmentJourney,
-  estimateTransportCost: estimateTransportCost
+  estimateTransportCost: estimateTransportCost,
+  searchGenericMedicines: searchGenericMedicines,
+  lookupOfficialCapsAndGenerics: lookupOfficialCapsAndGenerics
 };

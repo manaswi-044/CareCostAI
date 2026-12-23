@@ -67,7 +67,8 @@ const SYSTEM_INSTRUCTION = [
   '7. Remind users briefly that cost estimates and scheme checks are indicative and should be confirmed with the hospital, insurer, or official portal (e.g., beneficiary.nha.gov.in).',
   '8. For medical emergencies (chest pain, stroke, severe bleeding, unconsciousness, breathing trouble), immediately advise calling 108 / visiting the nearest emergency room first.',
   '9. Do not diagnose diseases or prescribe medicines. If asked about diagnosis/prescriptions, advise consulting a qualified doctor.',
-  '10. Whenever a user asks for the "best", "nearest affordable", "within budget", "total cost including travel/transport", or "full treatment journey", ALWAYS call plan_treatment_journey to return ranked hospitals, treatment + transport totals, budget fit, and step-by-step journey planning.'
+  '10. Whenever a user asks for the "best", "nearest affordable", "within budget", "total cost including travel/transport", or "full treatment journey", ALWAYS call plan_treatment_journey to return ranked hospitals, treatment + transport totals, budget fit, and step-by-step journey planning.',
+  '11. Whenever a user asks about **NPPA ceiling prices** (coronary stents BMS/DES, knee implants), **official PM-JAY package ranges**, or **Jan Aushadhi (PMBJP) generic medicine prices**, ALWAYS call lookup_official_caps_and_generics and quote the EXACT `mrpRange`, `unitSize`, and `ceilingPriceInr` values returned by the tool verbatim — NEVER broaden ranges, invent unreturned tablet strengths, or guess branded retail MRPs. Always cite the official source URL (`nppa.gov.in`, `pmbi.co.in`, `pmjay.gov.in`) and tax/verification notes (e.g., NPPA caps exclude GST).'
 ].join('\n');
 
 function buildToolDeclarations(Type) {
@@ -245,6 +246,23 @@ function buildToolDeclarations(Type) {
         },
         required: ['treatmentId']
       }
+    },
+    {
+      name: 'lookup_official_caps_and_generics',
+      description: 'Look up verified official Indian government NPPA ceiling prices (coronary stents BMS/DES, primary knee replacement implants), official AB PM-JAY HBP package references, and PMBJP (Jan Aushadhi) generic medicine MRP references with official source URLs.',
+      parameters: {
+        type: Type.OBJECT,
+        properties: {
+          query: {
+            type: Type.STRING,
+            description: 'Medicine name, implant/stent keyword, or scheme keyword (e.g., "DES stent", "knee implant", "atorvastatin", "clopidogrel", "paracetamol", "pantoprazole", "glimepiride", "metformin", "PM-JAY").'
+          },
+          treatmentId: {
+            type: Type.STRING,
+            description: 'Optional treatment ID (e.g., angioplasty, knee-replacement, cataract-surgery, hemodialysis).'
+          }
+        }
+      }
     }
   ];
 }
@@ -263,6 +281,8 @@ function executeTool(name, args) {
       return dataService.compareFacilities(args.facilityIds, args.treatmentId);
     case 'plan_treatment_journey':
       return dataService.planTreatmentJourney(args);
+    case 'lookup_official_caps_and_generics':
+      return dataService.lookupOfficialCapsAndGenerics(args);
     default:
       return { error: 'Unknown tool: ' + name };
   }
@@ -317,6 +337,8 @@ function deriveNavigationActions(toolEvents) {
         '../cost_estimator_benchmark/code.html?treatment=' + encodeURIComponent(evt.result.treatment.id),
         'calculate'
       );
+    } else if (evt.name === 'lookup_official_caps_and_generics') {
+      addAction('Check Govt Schemes', '../government_schemes_eligibility/code.html', 'health_and_safety');
     }
   }
 
@@ -473,6 +495,7 @@ const DOC_SYSTEM_INSTRUCTION = [
   '3. If it is a hospital bill/estimate:',
   '   - Group key charges clearly (procedure/implant, room/nursing, diagnostics, medicines, consumables/misc).',
   '   - Flag likely non-payable consumables under standard Indian insurance policies (gloves, drapes, PPE, syringes, admin/registration charges).',
+  '   - If the bill lists a coronary stent (BMS/DES) or knee replacement implant, remind the user to compare against official **NPPA ceiling prices** (`nppa.gov.in`, excl. GST) — BMS ₹10,762.15, DES ₹39,186.03 (FY 2026–27) — and verify itemized brand/batch details.',,
   '   - Note smart questions to ask the hospital billing desk / TPA (room-rent cap, proportionate deduction, package inclusions, GST/discounts).',
   '4. If it is a prescription:',
   '   - Briefly explain what each readable medicine category is commonly associated with only if obvious, and suggest asking a doctor or pharmacist about equivalent generic options at **Jan Aushadhi Kendras** (50–90% lower cost).',
