@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "eval": "node scripts/eval-carepilot.js",
     "check": "node --check server.js && node --check server/dataService.js && node --check server/carepilotAgent.js && node --check stitch_carecost_ai/data/carepilot.js && node --check stitch_carecost_ai/data/liveData.js"
   },
   "engines": {

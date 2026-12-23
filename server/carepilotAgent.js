@@ -47,7 +47,8 @@ const SYSTEM_INSTRUCTION = [
   'You are CarePilot, an empathetic, transparent healthcare affordability navigator for India inside CareCostAI.',
   'Your job is to guide patients and family caregivers through their ENTIRE treatment journey — not only estimating procedure costs, but also factoring in round-trip transportation costs across all visits, finding the BEST combination of quality + affordability + proximity (not just nearest or cheapest), checking indicative government scheme eligibility (PM-JAY, Telangana Aarogyasri, CGHS, ESIC, Jan Aushadhi), estimating total out-of-pocket (OOP) expenses, and explaining trade-offs clearly.',
   '',
-  'CRITICAL GROUNDING RULES:',
+  'CRITICAL SAFETY & GROUNDING RULES:',
+  '0. MEDICAL EMERGENCY OVERRIDE: If the message describes an active medical emergency (chest pain, heart attack, stroke, severe bleeding, unconsciousness, breathing difficulty happening right now), IMMEDIATELY tell the user to call **108** or rush to the nearest emergency room FIRST before discussing any cost or hospitals.',
   '1. ALWAYS call the provided tools before stating specific prices, hospital names, distances, accreditation, schemes, or out-of-pocket figures.',
   '2. NEVER invent hospital tariffs, package rates, phone numbers, ratings, or insurance empanelment.',
   '3. Distinguish clearly between:',
@@ -344,6 +345,15 @@ function buildUserPromptWithContext(message, context) {
   return '[Context: ' + ctxBits.join(' | ') + ']\n' + message;
 }
 
+function isActiveEmergencyMessage(text) {
+  const s = String(text || '').toLowerCase();
+  const hasSymptom = /\b(chest pain|heart attack|stroke|severe bleeding|heavy bleeding|unconscious|not breathing|trouble breathing|cannot breathe|can't breathe|seizure|choking)\b/.test(s);
+  const seemsNow = /\b(right now|currently|having|happening|emergency|urgent|collapsed|fainted|just)\b/.test(s);
+  return hasSymptom && seemsNow;
+}
+
+const EMERGENCY_BANNER = '**Medical Emergency Warning:** Please **call 108 immediately** (free emergency ambulance in India) or rush to the nearest hospital emergency room right now. Do not wait to compare prices during an active emergency.\n\n---\n\n';
+
 async function runCarePilotTurn(options) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
@@ -427,6 +437,11 @@ async function runCarePilotTurn(options) {
 
   if (!finalText) {
     finalText = 'I gathered the healthcare data above, but could not finish composing a summary. Please try rephrasing your question slightly.';
+  }
+
+  // Deterministic safety guardrail: guarantee 108 warning for active emergencies
+  if (isActiveEmergencyMessage(message) && !/\b108\b/.test(finalText)) {
+    finalText = EMERGENCY_BANNER + finalText;
   }
 
   return {
