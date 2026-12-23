@@ -8,7 +8,7 @@
   <canvas id="hero-canvas" class="w-full h-full block pointer-events-none"></canvas>
 </div>
 
-<header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-space-md flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="CareCost AI Logo" class="h-8 w-auto object-contain shrink-0" src="../data/carecost-logo.jpg"/><div class="flex flex-col truncate"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none truncate">CareCost AI</span><span class="font-caption text-caption text-on-surface-variant leading-none mt-1 truncate">Home</span></div></div><div class="flex items-center gap-space-xs shrink-0"><button aria-label="Emergency SOS 108" class="h-12 px-space-sm rounded-full bg-error-container text-on-error-container flex items-center justify-center gap-space-xs hover:bg-error/20 active:scale-95 transition-all"><span class="material-symbols-outlined text-error text-[20px]">e911_emergency</span><span class="font-label-sm text-label-sm text-error">108</span></button><button id="lang-toggle-btn" type="button" aria-label="Language Selector" class="h-12 px-space-sm rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center gap-1 hover:bg-surface-variant transition-colors"><span id="lang-active-label" class="font-label-sm text-label-sm font-semibold text-primary">EN</span><span class="font-caption text-caption text-outline">|</span><span id="lang-other-label" class="font-caption text-caption text-on-surface-variant">తె|हि</span></button><button aria-label="Notifications" class="w-12 h-12 rounded-full relative flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span><span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error"></span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-1"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pb-20 min-h-screen z-10 bg-transparent">
+<header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 px-space-md flex items-center justify-between gap-space-sm relative"><div class="flex items-center gap-space-sm min-w-0"><img alt="CareCost AI Logo" class="h-8 w-auto object-contain shrink-0" src="../data/carecost-logo.jpg"/><div class="flex flex-col truncate"><span class="font-headline-sm text-headline-sm text-on-surface tracking-tight leading-none truncate">CareCost AI</span><span class="font-caption text-caption text-on-surface-variant leading-none mt-1 truncate">Home</span></div></div><div class="flex items-center gap-space-xs shrink-0"><a href="tel:108" aria-label="Emergency SOS 108" class="h-12 px-space-sm rounded-full bg-error-container text-on-error-container flex items-center justify-center gap-space-xs hover:bg-error/20 active:scale-95 transition-all"><span class="material-symbols-outlined text-error text-[20px]">e911_emergency</span><span class="font-label-sm text-label-sm text-error">108</span></a><button id="lang-toggle-btn" type="button" aria-label="Language Selector" class="h-12 px-space-sm rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center gap-1 hover:bg-surface-variant transition-colors"><span id="lang-active-label" class="font-label-sm text-label-sm font-semibold text-primary">EN</span><span class="font-caption text-caption text-outline">|</span><span id="lang-other-label" class="font-caption text-caption text-on-surface-variant">తె|हि</span></button><button id="home-notif-btn" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="home-notif-panel" class="w-12 h-12 rounded-full relative flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors"><span class="material-symbols-outlined text-[24px]">notifications</span><span id="home-notif-dot" class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-error"></span></button><a href="../saved_and_family/code.html" aria-label="Saved and Family" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center ml-1 hover:bg-primary-container transition-colors"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></a></div><div id="home-notif-panel" class="hidden absolute top-16 right-4 w-72 max-w-[calc(100vw-2rem)] bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/40 p-3 z-50"><div class="flex items-center justify-between pb-2 border-b border-surface-container"><span class="font-label-md text-label-md font-bold text-on-surface">Updates &amp; Saved</span><button id="home-notif-close" type="button" aria-label="Close notifications" class="w-6 h-6 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined text-[16px]">close</span></button></div><div id="home-notif-list" class="py-2 flex flex-col gap-2 font-caption text-caption text-on-surface-variant"></div><a href="../saved_and_family/code.html" class="block text-center py-1.5 rounded-lg bg-surface-container-low text-primary font-label-sm text-label-sm font-semibold hover:bg-surface-container">Open Saved &amp; Family →</a></div></div></header><main class="flex flex-col relative w-full pb-20 min-h-screen z-10 bg-transparent">
 <!-- Hero Section with Scroll-Driven 24-Frame Background Animation -->
 <section id="hero-scroll-track" class="relative w-full min-h-[calc(100vh-4rem)] flex flex-col justify-center overflow-hidden">
   <div class="w-full flex flex-col justify-center">
@@ -123,27 +123,27 @@
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
 <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
-<span class="font-label-sm text-label-sm uppercase tracking-wide text-secondary font-bold">Active Estimate</span>
+<span id="home-active-badge" class="font-label-sm text-label-sm uppercase tracking-wide text-secondary font-bold">Active Estimate</span>
 </div>
-<div class="flex items-center gap-1 text-on-surface-variant font-caption text-caption">
+<div id="home-active-location" class="flex items-center gap-1 text-on-surface-variant font-caption text-caption">
 <span class="material-symbols-outlined text-[15px]">location_on</span>
         Hyderabad, TS
       </div>
 </div>
 <div>
-<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+<h2 id="home-active-title" class="font-headline-sm text-headline-sm text-on-surface font-bold">
         Cataract Surgery
       </h2>
-<p class="font-body-md text-body-md text-on-surface-variant">
+<p id="home-active-subtitle" class="font-body-md text-body-md text-on-surface-variant">
         Phacoemulsification with Foldable Monofocal IOL
       </p>
 </div>
 <div class="bg-primary/5 backdrop-blur-sm rounded-lg p-space-sm flex flex-col gap-space-xs border border-primary/10">
 <div class="flex items-baseline justify-between">
-<span class="font-caption text-caption text-on-surface-variant font-medium">Estimated Hospital Range</span>
-<span class="font-label-sm text-label-sm text-on-surface font-semibold">Typical: ₹38,500</span>
+<span id="home-active-range-label" class="font-caption text-caption text-on-surface-variant font-medium">Estimated Hospital Range</span>
+<span id="home-active-typical" class="font-label-sm text-label-sm text-on-surface font-semibold">Typical: ₹38,500</span>
 </div>
-<div class="font-display-currency-mobile text-display-currency-mobile text-on-surface tracking-tight">
+<div id="home-active-range" class="font-display-currency-mobile text-display-currency-mobile text-on-surface tracking-tight">
         ₹32,000 <span class="font-headline-sm text-headline-sm text-on-surface-variant font-normal">–</span> ₹48,000
       </div>
 </div>
@@ -165,7 +165,7 @@
 <div class="bg-primary-fixed/20 backdrop-blur-sm rounded-lg p-space-sm flex items-center justify-between border border-primary/15">
 <div class="flex flex-col">
 <span class="font-caption text-caption text-on-surface-variant font-medium">Your Out-Of-Pocket (OOP)</span>
-<span class="font-headline-md text-headline-md text-primary font-bold">₹6,000 – ₹14,000</span>
+<span id="home-active-oop" class="font-headline-md text-headline-md text-primary font-bold">₹6,000 – ₹14,000</span>
 </div>
 <div class="flex flex-col items-end">
 <span class="px-space-xs py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-caption text-caption font-bold flex items-center gap-1">
@@ -613,6 +613,93 @@
         applyLang(langs[(idx + 1) % langs.length].code);
       });
     }
+
+    // Wire Notifications popover with real saved counts & tips
+    const notifBtn = document.getElementById('home-notif-btn');
+    const notifPanel = document.getElementById('home-notif-panel');
+    const notifClose = document.getElementById('home-notif-close');
+    const notifList = document.getElementById('home-notif-list');
+    const notifDot = document.getElementById('home-notif-dot');
+
+    function safeReadSaved(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderNotifications() {
+      if (!notifList) return;
+      const estimates = safeReadSaved('carecost_saved_estimates');
+      const journeys = safeReadSaved('carecost_saved_journeys');
+      const items = [];
+      if (journeys.length > 0) {
+        items.push('Active journey saved: ' + (journeys[0].treatmentName || 'Treatment') + ' at ' + (journeys[0].hospitalName || 'selected hospital') + '.');
+      }
+      if (estimates.length > 0) {
+        items.push(estimates.length + ' saved cost estimate' + (estimates.length === 1 ? '' : 's') + ' ready to review.');
+      }
+      items.push('Tip: Ask CarePilot about round-trip transport costs or upload a bill to check non-payable items.');
+      notifList.innerHTML = '';
+      items.forEach(text => {
+        const row = document.createElement('div');
+        row.className = 'p-2 rounded-lg bg-surface-container-low text-on-surface';
+        row.textContent = text;
+        notifList.appendChild(row);
+      });
+    }
+
+    function toggleNotifs(open) {
+      if (!notifPanel || !notifBtn) return;
+      const next = open !== undefined ? open : notifPanel.classList.contains('hidden');
+      notifPanel.classList.toggle('hidden', !next);
+      notifBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+      if (next) {
+        renderNotifications();
+        if (notifDot) notifDot.classList.add('hidden');
+      }
+    }
+
+    if (notifBtn && notifPanel) {
+      notifBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleNotifs(); });
+      if (notifClose) notifClose.addEventListener('click', () => toggleNotifs(false));
+      document.addEventListener('click', (e) => {
+        if (!notifPanel.classList.contains('hidden') && !notifPanel.contains(e.target) && !notifBtn.contains(e.target)) {
+          toggleNotifs(false);
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !notifPanel.classList.contains('hidden')) toggleNotifs(false);
+      });
+    }
+
+    // Dynamically populate Active Estimate card from latest saved estimate (if any)
+    (function syncActiveEstimateCard() {
+      const estimates = safeReadSaved('carecost_saved_estimates');
+      if (!estimates.length) return;
+      const latest = estimates[0];
+      const titleEl = document.getElementById('home-active-title');
+      const subEl = document.getElementById('home-active-subtitle');
+      const rangeEl = document.getElementById('home-active-range');
+      const oopEl = document.getElementById('home-active-oop');
+      const badgeEl = document.getElementById('home-active-badge');
+      const typEl = document.getElementById('home-active-typical');
+      if (badgeEl) badgeEl.textContent = 'Latest Saved Estimate';
+      if (titleEl && (latest.title || latest.treatmentName)) titleEl.textContent = latest.title || latest.treatmentName;
+      if (subEl && (latest.category || latest.facilityTier || latest.facility)) {
+        subEl.textContent = [latest.category, latest.facilityTier || latest.facility].filter(Boolean).join(' • ');
+      }
+      if (rangeEl && latest.costRange) rangeEl.textContent = latest.costRange;
+      if (typEl && latest.date) typEl.textContent = 'Saved ' + latest.date;
+      if (oopEl && latest.oop !== undefined && latest.oop !== null) {
+        oopEl.textContent = typeof latest.oop === 'number'
+          ? ('₹' + latest.oop.toLocaleString('en-IN'))
+          : String(latest.oop);
+      }
+    })();
   })();
 </script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/95 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.05)]" data-active-classes="text-primary font-body-md-medium"><div class="h-20 px-space-xs grid grid-cols-5 items-center justify-items-center"><a aria-current="page" class="flex flex-col items-center justify-center w-full h-14 min-w-[48px] transition-colors gap-1 text-primary font-body-md-medium" data-path="home" href="#"><span class="material-symbols-outlined text-[22px]">grid_view</span><span class="font-caption text-caption tracking-tight">Home</span></a><a class="flex flex-col items-center justify-center w-full h-14 min-w-[48px] text-on-surface-variant hover:text-primary transition-colors gap-1" data-path="cost-estimator" href="../cost_estimator_benchmark/code.html"><span class="material-symbols-outlined text-[22px]">calculate</span><span class="font-caption text-caption tracking-tight">Estimator</span></a><a class="flex flex-col items-center justify-center w-full h-14 min-w-[48px] text-on-surface-variant hover:text-primary transition-colors gap-1" data-path="find-care" href="../find_care_affordability_map/code.html"><span class="material-symbols-outlined text-[22px]">local_hospital</span><span class="font-caption text-caption tracking-tight">Find Care</span></a><a class="flex flex-col items-center justify-center w-full h-14 min-w-[48px] text-on-surface-variant hover:text-primary transition-colors gap-1" data-path="schemes-and-oop" href="../government_schemes_eligibility/code.html"><span class="material-symbols-outlined text-[22px]">health_and_safety</span><span class="font-caption text-caption tracking-tight">Schemes</span></a><a class="flex flex-col items-center justify-center w-full h-14 min-w-[48px] text-on-surface-variant hover:text-primary transition-colors gap-1" data-path="saved-and-family" href="../saved_and_family/code.html"><span class="material-symbols-outlined text-[22px]">bookmarks</span><span class="font-caption text-caption tracking-tight">Saved</span></a></div></nav>
 <script src="../data/carepilot.js"></script>
