@@ -386,12 +386,30 @@
         </div>
         ` : ''}
 
-        <div class="flex gap-2">
-          <a href="../cost_estimator_benchmark/code.html" class="flex-1 h-11 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-1.5 shadow-sm">
+        <div class="flex flex-wrap gap-2">
+          <a href="../cost_estimator_benchmark/code.html" class="flex-1 min-w-[140px] h-11 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-1.5 shadow-sm">
             <span class="material-symbols-outlined text-[18px]">calculate</span> Estimate My OOP Now
           </a>
+          <button type="button" onclick="askCarePilotAboutSchemes()" class="flex-1 min-w-[140px] h-11 rounded-lg bg-surface-container-highest hover:bg-primary/15 text-primary border border-primary/25 font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+            <span class="material-symbols-outlined text-[18px]">smart_toy</span> Explain with CarePilot
+          </button>
         </div>
       `;
+    }
+
+    function askCarePilotAboutSchemes() {
+      const age = (document.getElementById('q-age') && document.getElementById('q-age').value) || '';
+      const income = (document.getElementById('q-income') && document.getElementById('q-income').value) || '';
+      const state = (document.getElementById('q-state') && document.getElementById('q-state').value) || 'Telangana';
+      const employment = (document.getElementById('q-employment') && document.getElementById('q-employment').value) || '';
+      const prompt = 'Check my government healthcare scheme eligibility: age ' + age +
+        ', annual income ₹' + income + ', state ' + state +
+        (typeof selectedRation !== 'undefined' && selectedRation ? ', ration card ' + selectedRation : '') +
+        (employment ? ', employment ' + employment : '') +
+        '. Explain what each matched scheme covers and how to apply.';
+      if (window.CarePilot && typeof window.CarePilot.openWithPrompt === 'function') {
+        window.CarePilot.openWithPrompt(prompt);
+      }
     }
   </script>
   <script src="../data/carepilot.js"></script>

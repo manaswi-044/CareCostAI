@@ -297,6 +297,9 @@
       <a href="../find_care_affordability_map/code.html" class="flex-1 min-w-[140px] h-11 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm">
         <span class="material-symbols-outlined text-[18px]">local_hospital</span> Find Facilities
       </a>
+      <button type="button" onclick="askCarePilotAboutOOP()" class="w-full sm:w-auto sm:flex-1 min-w-[160px] h-11 px-4 rounded-lg bg-surface-container-highest hover:bg-primary/15 text-primary border border-primary/25 font-label-md text-label-md font-semibold flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+        <span class="material-symbols-outlined text-[18px]">smart_toy</span> Explain with CarePilot
+      </button>
     </div>
 
     <p class="font-caption text-caption text-outline italic">*All figures are indicative estimates based on sample data. Prototype for demonstration — not medical or financial advice.</p>
@@ -471,6 +474,20 @@
       });
       btn.className = 'h-9 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm transition-all ward-selected';
       recalculateOOP();
+    }
+
+    function askCarePilotAboutOOP() {
+      const tid = typeof currentTreatmentId !== 'undefined' ? currentTreatmentId : 'cataract-surgery';
+      const ward = typeof currentWard !== 'undefined' ? currentWard : 'twin';
+      const copay = typeof currentCopay !== 'undefined' ? currentCopay : 10;
+      const sum = typeof currentSumInsured !== 'undefined' ? currentSumInsured : 500000;
+      const scenario = typeof currentScenario !== 'undefined' ? currentScenario : 'insurance';
+      const prompt = 'Explain my out-of-pocket breakdown for ' + tid +
+        ' (scenario: ' + scenario + ', sum insured ₹' + Number(sum).toLocaleString('en-IN') +
+        ', co-pay ' + copay + '%, ' + ward + ' room). How can I avoid room-rent penalties and cut non-payable costs?';
+      if (window.CarePilot && typeof window.CarePilot.openWithPrompt === 'function') {
+        window.CarePilot.openWithPrompt(prompt, { treatmentId: tid });
+      }
     }
   </script>
   <script src="../data/carepilot.js"></script>
