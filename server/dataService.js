@@ -219,7 +219,37 @@ const TREATMENT_ID_ALIASES = {
   'gallbladder surgery': 'laparoscopic-cholecystectomy',
   'cholecystectomy': 'laparoscopic-cholecystectomy',
   'lap-cholecystectomy': 'laparoscopic-cholecystectomy',
-  'laparoscopic-cholecystectomy': 'laparoscopic-cholecystectomy'
+  'laparoscopic-cholecystectomy': 'laparoscopic-cholecystectomy',
+  'c-section': 'c-section-delivery',
+  'c section': 'c-section-delivery',
+  'caesarean': 'c-section-delivery',
+  'cesarean': 'c-section-delivery',
+  'lscs': 'c-section-delivery',
+  'appendix': 'appendectomy',
+  'appendectomy': 'appendectomy',
+  'hernia': 'hernia-repair',
+  'hernia repair': 'hernia-repair',
+  'angiography': 'coronary-angiography',
+  'cag': 'coronary-angiography',
+  'coronary angiography': 'coronary-angiography',
+  'kidney stone': 'kidney-stone-ursl',
+  'ursl': 'kidney-stone-ursl',
+  'rirs': 'kidney-stone-ursl',
+  'lithotripsy': 'kidney-stone-ursl',
+  'ct': 'ct-scan-chest',
+  'ct scan': 'ct-scan-chest',
+  'hrct': 'ct-scan-chest',
+  'mri brain': 'mri-brain',
+  'brain mri': 'mri-brain',
+  'hip': 'hip-replacement',
+  'hip replacement': 'hip-replacement',
+  'root canal': 'root-canal-crown',
+  'rct': 'root-canal-crown',
+  'dental': 'root-canal-crown',
+  'hysterectomy': 'hysterectomy',
+  'uterus removal': 'hysterectomy',
+  'chemo': 'chemotherapy-cycle',
+  'chemotherapy': 'chemotherapy-cycle'
 };
 
 function normalizeTreatmentId(input) {
@@ -908,7 +938,18 @@ const TREATMENT_VISITS = {
   'hemodialysis': 10,
   'mri-knee': 2,
   'angioplasty': 4,
-  'laparoscopic-cholecystectomy': 4
+  'laparoscopic-cholecystectomy': 4,
+  'c-section-delivery': 5,
+  'appendectomy': 4,
+  'hernia-repair': 4,
+  'coronary-angiography': 3,
+  'kidney-stone-ursl': 4,
+  'ct-scan-chest': 1,
+  'mri-brain': 2,
+  'hip-replacement': 5,
+  'root-canal-crown': 3,
+  'hysterectomy': 4,
+  'chemotherapy-cycle': 6
 };
 
 const RANKING_WEIGHTS = {

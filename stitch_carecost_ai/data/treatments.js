@@ -250,6 +250,300 @@ const treatments = [
       { step: 5, title: "Post-op Antibiotics & Diet Adaptation", duration: "Days 6-12", cost: 1600, support: "Prescription benefit", facility: "Home Care" },
       { step: 6, title: "Stitch Removal & Pathology Biopsy", duration: "Day 10", cost: 900, support: "Follow-up", facility: "Surgical Clinic" }
     ]
+  },
+  {
+    id: "c-section-delivery",
+    name: "Caesarean Section Delivery (LSCS)",
+    shortName: "C-Section Delivery",
+    category: "Obstetrics & Gynecology",
+    description: "Lower-segment caesarean section with spinal anesthesia, obstetric team, newborn check, and 3–4 day inpatient recovery.",
+    typicalStay: "3 to 4 days Inpatient",
+    recoveryDays: "4 to 6 weeks",
+    icon: "pregnant_woman",
+    popular: true,
+    costs: {
+      govt: { min: 0, typical: 1500, max: 4000 },
+      trust: { min: 32000, typical: 48000, max: 65000 },
+      privateTier2: { min: 65000, typical: 92000, max: 125000 },
+      privateTier1: { min: 115000, typical: 165000, max: 230000 }
+    },
+    breakdownPercents: { consultation: 0.06, diagnostics: 0.10, procedure: 0.44, medication: 0.12, facilityCharges: 0.22, followUp: 0.06 },
+    cghsRate: 35000,
+    pmjayPackage: { code: "OB-REF", coverageAmount: 15000, label: "Indicative PM-JAY / JSSK Reference" },
+    aarogyasriPackage: { code: "OBS-REF", coverageAmount: 20000, label: "Indicative State Maternal Reference" },
+    carePath: [
+      { step: 1, title: "Pre-Op Obstetric Review & Anesthesia Check", duration: "Day 0", cost: 1200, support: "Maternity OPD", facility: "OB/GYN Clinic" },
+      { step: 2, title: "Growth Scan & Pre-Op Blood Panel", duration: "Day 2", cost: 3800, support: "Diagnostic cover", facility: "Imaging & Path Lab" },
+      { step: 3, title: "LSCS Surgery & 3-Day Hospital Stay", duration: "Days 3-6", cost: 80000, support: "Cashless Maternity / Govt Scheme", facility: "NABH Maternity OT" },
+      { step: 4, title: "Newborn Monitoring & First Vaccines", duration: "Days 3-5", cost: 6000, support: "Newborn benefit", facility: "NICU / Nursery" },
+      { step: 5, title: "Post-Op Wound Check & Medicines", duration: "Day 12", cost: 1800, support: "Jan Aushadhi generics", facility: "OB/GYN Clinic" }
+    ]
+  },
+  {
+    id: "appendectomy",
+    name: "Laparoscopic Appendectomy (Appendix Removal)",
+    shortName: "Appendectomy",
+    category: "General Surgery",
+    description: "Minimally invasive keyhole surgical removal of an inflamed appendix under general anesthesia.",
+    typicalStay: "1 to 2 days Inpatient",
+    recoveryDays: "1 to 2 weeks",
+    icon: "healing",
+    popular: false,
+    costs: {
+      govt: { min: 0, typical: 3000, max: 8000 },
+      trust: { min: 28000, typical: 42000, max: 58000 },
+      privateTier2: { min: 52000, typical: 74000, max: 98000 },
+      privateTier1: { min: 88000, typical: 125000, max: 175000 }
+    },
+    breakdownPercents: { consultation: 0.05, diagnostics: 0.13, procedure: 0.50, medication: 0.10, facilityCharges: 0.17, followUp: 0.05 },
+    cghsRate: 30000,
+    pmjayPackage: { code: "GS-APP-REF", coverageAmount: 25000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "GEN-APP-REF", coverageAmount: 28000, label: "Indicative State Surgery Reference" },
+    carePath: [
+      { step: 1, title: "Emergency / Surgical Consult", duration: "Day 0", cost: 1000, support: "OPD / Emergency triage", facility: "Surgical Dept" },
+      { step: 2, title: "Abdomen USG / CT & Blood Work", duration: "Day 0", cost: 4500, support: "Pre-op diagnostics", facility: "Diagnostic Lab" },
+      { step: 3, title: "Laparoscopic Appendectomy + Stay", duration: "Days 1-2", cost: 62000, support: "Cashless TPA / Govt Scheme", facility: "Surgical OT" },
+      { step: 4, title: "Post-Op Suture Review & Biopsy", duration: "Day 10", cost: 1200, support: "Follow-up benefit", facility: "Surgical Clinic" }
+    ]
+  },
+  {
+    id: "hernia-repair",
+    name: "Laparoscopic Hernia Repair (with Mesh)",
+    shortName: "Hernia Repair",
+    category: "General Surgery",
+    description: "Minimally invasive inguinal or umbilical hernia repair using biocompatible synthetic mesh reinforcement.",
+    typicalStay: "1 to 2 days Inpatient",
+    recoveryDays: "2 weeks",
+    icon: "healing",
+    popular: false,
+    costs: {
+      govt: { min: 0, typical: 4500, max: 12000 },
+      trust: { min: 32000, typical: 48000, max: 66000 },
+      privateTier2: { min: 58000, typical: 82000, max: 112000 },
+      privateTier1: { min: 98000, typical: 140000, max: 195000 }
+    },
+    breakdownPercents: { consultation: 0.05, diagnostics: 0.10, procedure: 0.54, medication: 0.09, facilityCharges: 0.17, followUp: 0.05 },
+    cghsRate: 34000,
+    pmjayPackage: { code: "GS-HER-REF", coverageAmount: 30000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "GEN-HER-REF", coverageAmount: 32000, label: "Indicative State Surgery Reference" },
+    carePath: [
+      { step: 1, title: "General Surgeon Evaluation", duration: "Day 0", cost: 800, support: "OPD consult", facility: "Surgical OPD" },
+      { step: 2, title: "Ultrasound & Pre-Anesthesia Labs", duration: "Day 2", cost: 3500, support: "Pre-op tests", facility: "Diagnostic Centre" },
+      { step: 3, title: "Laparoscopic Mesh Repair OT + Stay", duration: "Days 4-5", cost: 72000, support: "Cashless TPA / Govt Scheme", facility: "Surgical OT" },
+      { step: 4, title: "Post-Op Wound Check", duration: "Day 14", cost: 900, support: "Follow-up", facility: "Surgical Clinic" }
+    ]
+  },
+  {
+    id: "coronary-angiography",
+    name: "Coronary Angiography (Diagnostic CAG)",
+    shortName: "Angiography (CAG)",
+    category: "Cardiology",
+    description: "Diagnostic dye imaging of coronary arteries via radial or femoral catheter to assess blockages before treatment decisions.",
+    typicalStay: "Daycare / 1 day",
+    recoveryDays: "1 to 2 days",
+    icon: "cardiology",
+    popular: true,
+    costs: {
+      govt: { min: 0, typical: 3500, max: 8000 },
+      trust: { min: 9000, typical: 14000, max: 20000 },
+      privateTier2: { min: 15000, typical: 22000, max: 32000 },
+      privateTier1: { min: 25000, typical: 38000, max: 55000 }
+    },
+    breakdownPercents: { consultation: 0.08, diagnostics: 0.22, procedure: 0.45, medication: 0.10, facilityCharges: 0.10, followUp: 0.05 },
+    cghsRate: 12000,
+    pmjayPackage: { code: "CA-CAG-REF", coverageAmount: 15000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "CAR-CAG-REF", coverageAmount: 16000, label: "Indicative State Cardiac Reference" },
+    carePath: [
+      { step: 1, title: "Cardiologist Consult & ECG/Echo", duration: "Day 0", cost: 2200, support: "Cardiac OPD", facility: "Cardiology Clinic" },
+      { step: 2, title: "Renal Function & Blood Screening", duration: "Day 1", cost: 1600, support: "Lab cover", facility: "Pathology Lab" },
+      { step: 3, title: "Cath Lab Angiography (CAG)", duration: "Day 2", cost: 17000, support: "Cashless TPA / Govt Scheme", facility: "Cath Lab" },
+      { step: 4, title: "Report Review & Next-Step Plan", duration: "Day 3", cost: 1000, support: "Follow-up", facility: "Cardiology Clinic" }
+    ]
+  },
+  {
+    id: "kidney-stone-ursl",
+    name: "Kidney Stone Laser Removal (URSL / RIRS)",
+    shortName: "Kidney Stone Laser",
+    category: "Urology",
+    description: "Endoscopic laser fragmentation and removal of ureteric or renal stones without open incision.",
+    typicalStay: "1 day Inpatient / Daycare",
+    recoveryDays: "3 to 7 days",
+    icon: "water_drop",
+    popular: true,
+    costs: {
+      govt: { min: 0, typical: 3500, max: 9000 },
+      trust: { min: 28000, typical: 42000, max: 58000 },
+      privateTier2: { min: 48000, typical: 68000, max: 95000 },
+      privateTier1: { min: 82000, typical: 120000, max: 165000 }
+    },
+    breakdownPercents: { consultation: 0.05, diagnostics: 0.14, procedure: 0.50, medication: 0.10, facilityCharges: 0.15, followUp: 0.06 },
+    cghsRate: 28000,
+    pmjayPackage: { code: "UR-LIT-REF", coverageAmount: 30000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "URO-REF", coverageAmount: 32000, label: "Indicative State Urology Reference" },
+    carePath: [
+      { step: 1, title: "Urologist Consultation", duration: "Day 0", cost: 900, support: "OPD consult", facility: "Urology Clinic" },
+      { step: 2, title: "CT KUB / Ultrasound & Urine Culture", duration: "Day 1", cost: 5200, support: "Diagnostic cover", facility: "Radiology & Lab" },
+      { step: 3, title: "Laser Lithotripsy + DJ Stent", duration: "Day 3", cost: 58000, support: "Cashless TPA / Govt Scheme", facility: "Urology OT" },
+      { step: 4, title: "DJ Stent Removal Follow-Up", duration: "Week 3", cost: 4500, support: "Minor daycare", facility: "Urology Clinic" }
+    ]
+  },
+  {
+    id: "ct-scan-chest",
+    name: "CT Scan (HRCT Chest / Brain)",
+    shortName: "CT Scan",
+    category: "Radiology",
+    description: "High-resolution computed tomography scan for chest/lung evaluation or cranial diagnostic imaging.",
+    typicalStay: "Outpatient (20 mins)",
+    recoveryDays: "Immediate",
+    icon: "radiology",
+    popular: true,
+    costs: {
+      govt: { min: 300, typical: 900, max: 1800 },
+      trust: { min: 1800, typical: 2800, max: 4000 },
+      privateTier2: { min: 3200, typical: 4800, max: 6800 },
+      privateTier1: { min: 5500, typical: 7800, max: 11000 }
+    },
+    breakdownPercents: { consultation: 0.12, diagnostics: 0.72, procedure: 0.00, medication: 0.04, facilityCharges: 0.12, followUp: 0.00 },
+    cghsRate: 2400,
+    pmjayPackage: { code: "DX-CT-REF", coverageAmount: 3000, label: "Indicative Diagnostic Voucher" },
+    aarogyasriPackage: { code: "RAD-CT-REF", coverageAmount: 2800, label: "Indicative State Diagnostic Ref" },
+    carePath: [
+      { step: 1, title: "Doctor Referral & Scan Booking", duration: "Day 0", cost: 600, support: "OPD consult", facility: "Clinic / OPD" },
+      { step: 2, title: "HRCT Acquisition & Digital Report", duration: "Day 0", cost: 4200, support: "Diagnostic scheme / cash", facility: "CT Imaging Centre" }
+    ]
+  },
+  {
+    id: "mri-brain",
+    name: "MRI Brain (1.5T / 3.0T Non-Contrast)",
+    shortName: "MRI Brain",
+    category: "Radiology",
+    description: "Detailed magnetic resonance imaging of brain parenchyma, blood vessels, and soft tissues without radiation.",
+    typicalStay: "Outpatient (45 mins)",
+    recoveryDays: "Immediate",
+    icon: "radiology",
+    popular: false,
+    costs: {
+      govt: { min: 800, typical: 1600, max: 2800 },
+      trust: { min: 3000, typical: 4500, max: 6000 },
+      privateTier2: { min: 5200, typical: 7200, max: 9500 },
+      privateTier1: { min: 8500, typical: 12000, max: 16000 }
+    },
+    breakdownPercents: { consultation: 0.10, diagnostics: 0.76, procedure: 0.00, medication: 0.04, facilityCharges: 0.10, followUp: 0.00 },
+    cghsRate: 3800,
+    pmjayPackage: { code: "DX-MRI-REF", coverageAmount: 4500, label: "Indicative Diagnostic Referral" },
+    aarogyasriPackage: { code: "RAD-MRB-REF", coverageAmount: 4000, label: "Indicative State Diagnostic Ref" },
+    carePath: [
+      { step: 1, title: "Neurologist / Physician Referral", duration: "Day 0", cost: 800, support: "OPD consult", facility: "Neuro / General OPD" },
+      { step: 2, title: "MRI Brain Scan & Radiologist Report", duration: "Day 1", cost: 6800, support: "Scheme / Diagnostic", facility: "MRI Centre" }
+    ]
+  },
+  {
+    id: "hip-replacement",
+    name: "Total Hip Replacement (Unilateral)",
+    shortName: "Hip Replacement",
+    category: "Orthopaedics",
+    description: "Surgical replacement of damaged hip joint with prosthetic cup and femoral stem implant plus inpatient physiotherapy.",
+    typicalStay: "4 to 5 days Inpatient",
+    recoveryDays: "6 to 8 weeks",
+    icon: "orthopedics",
+    popular: false,
+    costs: {
+      govt: { min: 25000, typical: 48000, max: 75000 },
+      trust: { min: 110000, typical: 160000, max: 210000 },
+      privateTier2: { min: 185000, typical: 245000, max: 310000 },
+      privateTier1: { min: 280000, typical: 375000, max: 490000 }
+    },
+    breakdownPercents: { consultation: 0.03, diagnostics: 0.09, procedure: 0.56, medication: 0.08, facilityCharges: 0.18, followUp: 0.06 },
+    cghsRate: 125000,
+    pmjayPackage: { code: "OR-HIP-REF", coverageAmount: 135000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "ORT-HIP-REF", coverageAmount: 130000, label: "Indicative State Ortho Ref" },
+    carePath: [
+      { step: 1, title: "Orthopaedic Assessment & X-Rays", duration: "Day 0", cost: 2500, support: "OPD consult", facility: "Ortho Clinic" },
+      { step: 2, title: "Pre-Op Cardiac & Lab Clearance", duration: "Day 3", cost: 5500, support: "Pre-op tests", facility: "Radiology / Lab" },
+      { step: 3, title: "Hip Arthroplasty + Implant + Stay", duration: "Days 6-10", cost: 215000, support: "Cashless TPA / Govt Scheme", facility: "Tertiary OT" },
+      { step: 4, title: "Assisted Physiotherapy & Rehab", duration: "Weeks 2-6", cost: 14000, support: "Rehab care", facility: "Home / Physio Clinic" },
+      { step: 5, title: "6-Week X-Ray & Mobility Check", duration: "Day 42", cost: 1800, support: "Follow-up", facility: "Ortho Clinic" }
+    ]
+  },
+  {
+    id: "root-canal-crown",
+    name: "Dental Root Canal Treatment (RCT + Crown)",
+    shortName: "Root Canal (RCT)",
+    category: "Dental",
+    description: "Endodontic cleaning, filling, and protective ceramic/PFM crown placement for an infected or decayed tooth.",
+    typicalStay: "Outpatient (2–3 visits)",
+    recoveryDays: "1 to 2 days",
+    icon: "dentistry",
+    popular: true,
+    costs: {
+      govt: { min: 150, typical: 800, max: 2000 },
+      trust: { min: 2500, typical: 4200, max: 6500 },
+      privateTier2: { min: 5500, typical: 8500, max: 13000 },
+      privateTier1: { min: 10000, typical: 15000, max: 24000 }
+    },
+    breakdownPercents: { consultation: 0.08, diagnostics: 0.08, procedure: 0.64, medication: 0.06, facilityCharges: 0.08, followUp: 0.06 },
+    cghsRate: 3500,
+    pmjayPackage: { code: "DN-RCT-REF", coverageAmount: 3000, label: "Limited Dental Cover (Verify)" },
+    aarogyasriPackage: { code: "DEN-REF", coverageAmount: 3000, label: "Limited State Dental Ref" },
+    carePath: [
+      { step: 1, title: "Dental Exam & X-Ray (RVG)", duration: "Day 0", cost: 600, support: "Usually OPD self-pay", facility: "Dental Clinic" },
+      { step: 2, title: "Root Canal Cleaning & Obturation", duration: "Day 2", cost: 4200, support: "Self-pay / OPD rider", facility: "Dental Clinic" },
+      { step: 3, title: "Crown Fitting & Bite Check", duration: "Day 7", cost: 3800, support: "Crown material varies", facility: "Dental Clinic" }
+    ]
+  },
+  {
+    id: "hysterectomy",
+    name: "Laparoscopic Hysterectomy (TLH)",
+    shortName: "Hysterectomy",
+    category: "Obstetrics & Gynecology",
+    description: "Minimally invasive keyhole removal of uterus performed for fibroids, heavy bleeding, or other gynaecological indications.",
+    typicalStay: "2 to 3 days Inpatient",
+    recoveryDays: "3 to 4 weeks",
+    icon: "medical_services",
+    popular: false,
+    costs: {
+      govt: { min: 0, typical: 4500, max: 12000 },
+      trust: { min: 40000, typical: 58000, max: 78000 },
+      privateTier2: { min: 72000, typical: 105000, max: 145000 },
+      privateTier1: { min: 125000, typical: 175000, max: 245000 }
+    },
+    breakdownPercents: { consultation: 0.05, diagnostics: 0.12, procedure: 0.50, medication: 0.10, facilityCharges: 0.18, followUp: 0.05 },
+    cghsRate: 48000,
+    pmjayPackage: { code: "OB-HYS-REF", coverageAmount: 45000, label: "Indicative PM-JAY Reference" },
+    aarogyasriPackage: { code: "GYN-HYS-REF", coverageAmount: 48000, label: "Indicative State Gyn Ref" },
+    carePath: [
+      { step: 1, title: "Gynaecologist Evaluation & Pelvic USG", duration: "Day 0", cost: 2200, support: "OPD consult", facility: "Gynaecology Clinic" },
+      { step: 2, title: "Pre-Op Fitness & Biopsy Workup", duration: "Day 3", cost: 5200, support: "Diagnostics cover", facility: "Pathology Lab" },
+      { step: 3, title: "Laparoscopic Hysterectomy + Stay", duration: "Days 6-8", cost: 88000, support: "Cashless TPA / Govt Scheme", facility: "NABH Surgical OT" },
+      { step: 4, title: "2-Week Recovery & Biopsy Review", duration: "Day 20", cost: 1200, support: "Follow-up", facility: "Gynaecology Clinic" }
+    ]
+  },
+  {
+    id: "chemotherapy-cycle",
+    name: "Daycare Chemotherapy Cycle (Standard Regimen)",
+    shortName: "Chemo Cycle",
+    category: "Oncology",
+    description: "Per-cycle outpatient/daycare intravenous chemotherapy infusion (indicative average; actual cost varies heavily by drug protocol).",
+    typicalStay: "Daycare (4–6 hours/cycle)",
+    recoveryDays: "Varies by regimen",
+    icon: "medication",
+    popular: false,
+    costs: {
+      govt: { min: 0, typical: 3500, max: 12000 },
+      trust: { min: 8000, typical: 18000, max: 35000 },
+      privateTier2: { min: 15000, typical: 32000, max: 65000 },
+      privateTier1: { min: 28000, typical: 55000, max: 110000 }
+    },
+    breakdownPercents: { consultation: 0.08, diagnostics: 0.14, procedure: 0.18, medication: 0.48, facilityCharges: 0.08, followUp: 0.04 },
+    cghsRate: 18000,
+    pmjayPackage: { code: "ON-CHM-REF", coverageAmount: 25000, label: "Indicative Oncology Ref (by protocol)" },
+    aarogyasriPackage: { code: "ONC-REF", coverageAmount: 28000, label: "Indicative State Oncology Ref" },
+    carePath: [
+      { step: 1, title: "Oncologist Consult & Protocol Plan", duration: "Day 0", cost: 1500, support: "Oncology OPD", facility: "Oncology Centre" },
+      { step: 2, title: "Pre-Cycle CBC & Organ Function Labs", duration: "Day 1", cost: 1800, support: "Diagnostic cover", facility: "Pathology Lab" },
+      { step: 3, title: "Daycare Infusion & Anti-Nausea Support", duration: "Day 2", cost: 26000, support: "Cashless TPA / Govt Scheme", facility: "Daycare Chemo Unit" },
+      { step: 4, title: "Post-Cycle Check & Supportive Meds", duration: "Day 10", cost: 1800, support: "Jan Aushadhi / generic", facility: "Oncology Clinic" }
+    ]
   }
 ];
 
