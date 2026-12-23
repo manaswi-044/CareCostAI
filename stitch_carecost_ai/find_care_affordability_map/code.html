@@ -144,6 +144,15 @@
         </div>
 
         <div id="jp-body" class="p-4 flex flex-col gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2 rounded-lg bg-primary/5 border border-primary/15">
+            <label for="jp-family-select" class="font-caption text-caption text-primary font-bold flex items-center gap-1 shrink-0">
+              <span class="material-symbols-outlined text-[16px]">family_restroom</span>
+              Plan for family member:
+            </label>
+            <select id="jp-family-select" onchange="applyJourneyFamilyMember(this.value)" class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-body-md outline-none focus:border-primary">
+              <option value="">Choose member (optional)</option>
+            </select>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
               <label for="jp-treatment" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Treatment</label>
@@ -344,6 +353,7 @@
         }
       }
       const status = document.getElementById('live-status');
+      populateJourneyFamilySelect();
       try {
         const result = await window.CareCostLiveData.loadForMap();
         status.textContent = result.count + ' verified directory records ready — search to include them';
@@ -821,6 +831,54 @@
 
     // ── Full Treatment Journey & Best-Affordable-Nearest Planner ──────────
     let journeyCoords = null;
+    let journeyPatientAge = null;
+    let journeyPatientName = '';
+
+    function getJourneyFamilyList() {
+      try {
+        const stored = localStorage.getItem('carecost_saved_family_members');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return [
+        { id: 'arjun', name: 'Arjun Reddy', relation: 'Self', age: 45 },
+        { id: 'suman', name: 'Suman Reddy', relation: 'Spouse', age: 41 },
+        { id: 'priya', name: 'Priya Reddy', relation: 'Daughter', age: 16 },
+        { id: 'govind', name: 'Govind Reddy', relation: 'Father', age: 72 }
+      ];
+    }
+
+    function populateJourneyFamilySelect() {
+      const sel = document.getElementById('jp-family-select');
+      if (!sel) return;
+      getJourneyFamilyList().forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name + ' (' + m.relation + ', Age ' + m.age + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyJourneyFamilyMember(memberId) {
+      if (!memberId) {
+        journeyPatientAge = null;
+        journeyPatientName = '';
+        return;
+      }
+      const member = getJourneyFamilyList().find(m => m.id === memberId);
+      if (!member) return;
+      journeyPatientAge = Number(member.age) || 45;
+      journeyPatientName = member.name || '';
+      if (journeyPatientAge >= 70) {
+        const schemeEl = document.getElementById('jp-scheme');
+        if (schemeEl) schemeEl.checked = true;
+        showToast(member.name + ' (Age ' + journeyPatientAge + ') — 70+ PM-JAY universal cover enabled!');
+      } else {
+        showToast('Planning journey for ' + member.name + ' (Age ' + journeyPatientAge + ').');
+      }
+    }
 
     function toggleJourneyPlanner() {
       const body = document.getElementById('jp-body');
@@ -872,6 +930,7 @@
         transportMode,
         hasGovtScheme,
         hasInsurance,
+        patientAge: journeyPatientAge || undefined,
         city: city || undefined,
         budget: Number.isFinite(budgetVal) && budgetVal > 0 ? budgetVal : undefined,
         latitude: journeyCoords ? journeyCoords.latitude : undefined,
