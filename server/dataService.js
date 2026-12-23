@@ -970,14 +970,39 @@ function haversineKm(lat1, lng1, lat2, lng2) {
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
-function estimateTransportCost(distanceKm, modeId, visits, isInpatient) {
+const CITY_TIER_MULTIPLIERS = {
+  metro: { label: 'Metro City (auto/cab benchmark)', mult: 1.0 },
+  tier2: { label: 'Tier-2 / District Town', mult: 0.82 },
+  rural: { label: 'Semi-Urban / Rural', mult: 0.68 }
+};
+
+function inferCityTier(city, explicitTier) {
+  const e = String(explicitTier || '').toLowerCase();
+  if (CITY_TIER_MULTIPLIERS[e]) return e;
+  const c = String(city || '').toLowerCase();
+  if (!c || /hyderabad|secunderabad|mumbai|delhi|new delhi|bengaluru|bangalore|chennai|kolkata|pune|ahmedabad|noida|gurugram|gurgaon/.test(c)) {
+    return 'metro';
+  }
+  if (/village|rural|mandal|taluk|gram|tehsil|phc|chc/.test(c)) return 'rural';
+  return 'tier2';
+}
+
+function estimateTransportCost(distanceKm, modeId, visits, isInpatient, options) {
+  const opts = options || {};
   const mode = TRANSPORT_MODES[modeId] || TRANSPORT_MODES.auto;
   const dist = Number.isFinite(Number(distanceKm)) && Number(distanceKm) > 0 ? Number(distanceKm) : 5;
   const visitCount = Math.max(1, parseInt(visits, 10) || 3);
+  const cityTier = inferCityTier(opts.city, opts.cityTier);
+  const tierInfo = CITY_TIER_MULTIPLIERS[cityTier];
+  const overrideFare = Number(opts.customPerVisitFare);
+  const hasOverride = Number.isFinite(overrideFare) && overrideFare > 0;
 
-  // Round-trip estimate per hospital visit
-  const oneWay = Math.round(mode.baseFare + dist * mode.perKm);
-  const perVisitRoundTrip = Math.max(mode.minRoundTrip, oneWay * 2);
+  // Round-trip estimate per hospital visit (adjusted by city tier unless user overrides fare)
+  const rawOneWay = (mode.baseFare + dist * mode.perKm) * tierInfo.mult;
+  const oneWay = hasOverride ? Math.round(overrideFare / 2) : Math.round(rawOneWay);
+  const perVisitRoundTrip = hasOverride
+    ? Math.round(overrideFare)
+    : Math.max(Math.round(mode.minRoundTrip * tierInfo.mult), oneWay * 2);
   const localTravelTotal = perVisitRoundTrip * visitCount;
 
   // Out-of-city attendant/stay buffer when hospital is > 30 km away for inpatient/multi-day care
@@ -986,6 +1011,9 @@ function estimateTransportCost(distanceKm, modeId, visits, isInpatient) {
   return {
     mode: mode.id,
     modeLabel: mode.label,
+    cityTier: cityTier,
+    cityTierLabel: tierInfo.label,
+    fareSource: hasOverride ? 'user custom round-trip fare' : ('indicative ' + cityTier + ' fare formula'),
     distanceKm: Math.round(dist * 10) / 10,
     visits: visitCount,
     oneWayFare: oneWay,
@@ -993,7 +1021,8 @@ function estimateTransportCost(distanceKm, modeId, visits, isInpatient) {
     localTravelTotal: localTravelTotal,
     attendantStayBuffer: attendantStayBuffer,
     totalTransportCost: localTravelTotal + attendantStayBuffer,
-    note: mode.note + (attendantStayBuffer > 0 ? ' + ₹1,800 out-of-city attendant/stay buffer.' : '')
+    note: (hasOverride ? 'Using your custom round-trip fare.' : mode.note + ' (' + tierInfo.label + ').') +
+      (attendantStayBuffer > 0 ? ' + ₹1,800 out-of-city attendant/stay buffer.' : '')
   };
 }
 
@@ -1099,6 +1128,11 @@ function planTreatmentJourney(params) {
 
   const city = String(p.city || '').trim();
   const state = String(p.state || '').trim();
+  const transportOpts = {
+    city: city,
+    cityTier: p.cityTier,
+    customPerVisitFare: p.customPerVisitFare
+  };
   const budgetRaw = Number(p.budget);
   const hasBudget = Number.isFinite(budgetRaw) && budgetRaw > 0;
   const budget = hasBudget ? Math.round(budgetRaw) : null;
@@ -1131,7 +1165,7 @@ function planTreatmentJourney(params) {
   const scoredCurated = curatedCandidates.map(function (f) {
     const proc = f.procedureCosts[costKey];
     const distKm = hasCoords ? haversineKm(userLat, userLng, f.lat, f.lng) : f.distanceKm;
-    const transport = estimateTransportCost(distKm, modeId, visits, isInpatient);
+    const transport = estimateTransportCost(distKm, modeId, visits, isInpatient, transportOpts);
 
     // Adjust estimated treatment OOP based on facility tier & user coverage
     let treatmentOOP = proc.oopEstimated;
@@ -1277,7 +1311,7 @@ function planTreatmentJourney(params) {
       const distKm = (hasCoords && h.latitude !== null && h.longitude !== null)
         ? haversineKm(userLat, userLng, h.latitude, h.longitude)
         : null;
-      const transport = estimateTransportCost(distKm !== null ? distKm : 6, modeId, visits, isInpatient);
+      const transport = estimateTransportCost(distKm !== null ? distKm : 6, modeId, visits, isInpatient, transportOpts);
       const isGovt = /govt|government|public|district|civil|medical college|esi|cghs|phc|chc/i.test(h.name + ' ' + h.careType + ' ' + h.category);
 
       return {

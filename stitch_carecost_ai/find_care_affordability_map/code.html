@@ -202,6 +202,26 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="jp-city-tier" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Fare Area Tier</label>
+              <select id="jp-city-tier" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary">
+                <option value="">Auto-detect from City</option>
+                <option value="metro">Metro City (1.0x)</option>
+                <option value="tier2">Tier-2 / District Town (0.82x)</option>
+                <option value="rural">Semi-Urban / Rural (0.68x)</option>
+              </select>
+            </div>
+            <div>
+              <label for="jp-visits" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">Visits Override (optional)</label>
+              <input id="jp-visits" type="number" min="1" max="30" placeholder="Auto (per treatment)" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary"/>
+            </div>
+            <div>
+              <label for="jp-custom-fare" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">My Round-Trip Fare (₹/visit)</label>
+              <input id="jp-custom-fare" type="number" min="0" step="10" placeholder="Auto from distance" class="w-full h-10 px-2.5 rounded-lg bg-surface-bright border border-outline-variant text-body-md outline-none focus:border-primary"/>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
             <div>
               <label for="jp-city" class="block font-caption text-caption font-semibold text-on-surface-variant mb-1">City / Location</label>
@@ -932,6 +952,9 @@
       const transportMode = document.getElementById('jp-transport').value;
       const budgetVal = Number(document.getElementById('jp-budget').value);
       const city = document.getElementById('jp-city').value.trim();
+      const cityTier = (document.getElementById('jp-city-tier') && document.getElementById('jp-city-tier').value) || '';
+      const visitsVal = Number(document.getElementById('jp-visits') && document.getElementById('jp-visits').value);
+      const customFareVal = Number(document.getElementById('jp-custom-fare') && document.getElementById('jp-custom-fare').value);
       const hasGovtScheme = document.getElementById('jp-scheme').checked;
       const hasInsurance = document.getElementById('jp-insurance').checked;
 
@@ -943,6 +966,9 @@
         hasInsurance,
         patientAge: journeyPatientAge || undefined,
         city: city || undefined,
+        cityTier: cityTier || undefined,
+        visits: Number.isFinite(visitsVal) && visitsVal > 0 ? visitsVal : undefined,
+        customPerVisitFare: Number.isFinite(customFareVal) && customFareVal > 0 ? customFareVal : undefined,
         budget: Number.isFinite(budgetVal) && budgetVal > 0 ? budgetVal : undefined,
         latitude: journeyCoords ? journeyCoords.latitude : undefined,
         longitude: journeyCoords ? journeyCoords.longitude : undefined

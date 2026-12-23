@@ -75,7 +75,11 @@ async function enrichJourneyWithRoadRoutes(journey, userCoords, estimateTranspor
     rec.distanceSource = road.source;
 
     if (typeof estimateTransportFn === 'function') {
-      const updated = estimateTransportFn(road.roadDistanceKm, modeId, visits, isInpatient);
+      const existingTransport = rec.transport || {};
+      const updated = estimateTransportFn(road.roadDistanceKm, modeId, visits, isInpatient, {
+        cityTier: existingTransport.cityTier,
+        customPerVisitFare: existingTransport.fareSource === 'user custom round-trip fare' ? existingTransport.perVisitRoundTrip : undefined
+      });
       rec.transport = updated;
       if (rec.pricesVerified && typeof rec.estimatedTreatmentOOP === 'number') {
         rec.totalJourneyCost = rec.estimatedTreatmentOOP + updated.totalTransportCost;
