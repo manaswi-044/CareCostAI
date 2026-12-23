@@ -217,6 +217,20 @@
       '}',
       '#carepilot-attach-btn:hover:not(:disabled) { border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; background: ' + COLORS.surfaceLow + '; }',
       '#carepilot-attach-btn:disabled { opacity: 0.45; cursor: default; }',
+      '#carepilot-mic-btn {',
+      '  width: 38px; height: 42px; border-radius: 8px; border: 1.5px solid ' + COLORS.outlineVar + ';',
+      '  background: #ffffff; color: ' + COLORS.onSurfaceVar + ';',
+      '  cursor: pointer; display: flex; align-items: center; justify-content: center;',
+      '  flex-shrink: 0; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;',
+      '}',
+      '#carepilot-mic-btn:hover:not(:disabled) { border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; background: ' + COLORS.surfaceLow + '; }',
+      '#carepilot-mic-btn.cp-listening { background: ' + COLORS.errorContainer + '; border-color: ' + COLORS.error + '; color: ' + COLORS.error + '; animation: cpPulse 1.1s infinite ease-in-out; }',
+      '#carepilot-mic-btn:disabled { opacity: 0.45; cursor: default; }',
+      '@keyframes cpPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }',
+      '.cp-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }',
+      '.cp-meta-row .cp-time { margin-top: 0; }',
+      '.cp-speak-btn { background: none; border: none; padding: 0 2px; cursor: pointer; color: ' + COLORS.onSurfaceVar + '; opacity: 0.65; display: inline-flex; align-items: center; }',
+      '.cp-speak-btn:hover { opacity: 1; color: ' + COLORS.primary + '; }',
 
       /* --- Input bar --- */
       '#carepilot-inputbar {',
@@ -451,6 +465,16 @@
       el('span', { className: 'material-symbols-outlined', textContent: 'attach_file', style: 'font-size:20px;' })
     ]);
 
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    var micIcon = el('span', { className: 'material-symbols-outlined', textContent: 'mic', style: 'font-size:20px;' });
+    var micBtn = el('button', {
+      id: 'carepilot-mic-btn',
+      type: 'button',
+      title: 'Speak your question (English, Telugu, Hindi)',
+      'aria-label': 'Voice input',
+      style: SpeechRec ? '' : 'display:none;'
+    }, [micIcon]);
+
     var input = el('input', {
       id: 'carepilot-input',
       type: 'text',
@@ -467,7 +491,7 @@
     ]);
     sendBtn.disabled = true;
 
-    var inputBar = el('div', { id: 'carepilot-inputbar' }, [fileInput, attachBtn, input, sendBtn]);
+    var inputBar = el('div', { id: 'carepilot-inputbar' }, [fileInput, attachBtn, micBtn, input, sendBtn]);
 
     panel.appendChild(header);
     panel.appendChild(messagesArea);
@@ -565,10 +589,27 @@
       var bubble = el('div', { className: bubbleClass });
       if (msg.role === 'user') {
         bubble.appendChild(document.createTextNode(msg.text));
+        bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr(msg.ts) }));
       } else {
         renderFormattedText(bubble, msg.text);
+        var metaRow = el('div', { className: 'cp-meta-row' });
+        metaRow.appendChild(el('span', { className: 'cp-time', textContent: timeStr(msg.ts) }));
+        if (window.speechSynthesis && !msg.isError) {
+          var speakBtn = el('button', {
+            className: 'cp-speak-btn',
+            type: 'button',
+            title: 'Read aloud',
+            'aria-label': 'Read message aloud'
+          }, [
+            el('span', { className: 'material-symbols-outlined', textContent: 'volume_up', style: 'font-size:15px;' })
+          ]);
+          speakBtn.addEventListener('click', function () {
+            speakText(msg.text, speakBtn);
+          });
+          metaRow.appendChild(speakBtn);
+        }
+        bubble.appendChild(metaRow);
       }
-      bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr(msg.ts) }));
       group.appendChild(bubble);
 
       if (msg.role === 'model' && Array.isArray(msg.usedTools) && msg.usedTools.length > 0) {
@@ -629,10 +670,100 @@
       scrollToBottom();
     }
 
+    function getSpeechLocale() {
+      var lang = 'en';
+      try { lang = localStorage.getItem(LANG_KEY) || 'en'; } catch (e) {}
+      if (lang === 'te') return 'te-IN';
+      if (lang === 'hi') return 'hi-IN';
+      return 'en-IN';
+    }
+
+    var activeSpeakBtn = null;
+    function stopSpeaking() {
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      if (activeSpeakBtn) {
+        var icon = activeSpeakBtn.querySelector('.material-symbols-outlined');
+        if (icon) icon.textContent = 'volume_up';
+        activeSpeakBtn = null;
+      }
+    }
+
+    function speakText(rawText, btn) {
+      if (!window.speechSynthesis) return;
+      var wasSame = activeSpeakBtn === btn;
+      stopSpeaking();
+      if (wasSame) return;
+
+      var clean = String(rawText || '').replace(/\*\*/g, '').replace(/[•\*]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      var utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = getSpeechLocale();
+      utter.rate = 1.0;
+      activeSpeakBtn = btn;
+      var icon = btn.querySelector('.material-symbols-outlined');
+      if (icon) icon.textContent = 'stop_circle';
+      utter.onend = stopSpeaking;
+      utter.onerror = stopSpeaking;
+      window.speechSynthesis.speak(utter);
+    }
+
+    var recognition = null;
+    var isListening = false;
+    function stopListening() {
+      if (recognition && isListening) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      isListening = false;
+      micBtn.classList.remove('cp-listening');
+      micIcon.textContent = 'mic';
+      micBtn.setAttribute('aria-label', 'Voice input');
+    }
+
+    if (SpeechRec) {
+      micBtn.addEventListener('click', function () {
+        if (isBusy) return;
+        if (isListening) {
+          stopListening();
+          return;
+        }
+        try {
+          recognition = new SpeechRec();
+          recognition.lang = getSpeechLocale();
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+          recognition.onstart = function () {
+            isListening = true;
+            micBtn.classList.add('cp-listening');
+            micIcon.textContent = 'mic_off';
+            micBtn.setAttribute('aria-label', 'Stop voice input');
+          };
+          recognition.onresult = function (event) {
+            var transcript = event.results && event.results[0] && event.results[0][0]
+              ? String(event.results[0][0].transcript || '').trim()
+              : '';
+            if (transcript) {
+              input.value = (input.value ? input.value.trim() + ' ' : '') + transcript;
+              updateSendEnabled();
+              input.focus();
+            }
+          };
+          recognition.onerror = function () { stopListening(); };
+          recognition.onend = function () { stopListening(); };
+          recognition.start();
+        } catch (e) {
+          stopListening();
+        }
+      });
+    }
+
     function setBusy(busy) {
       isBusy = busy;
       input.disabled = busy;
       attachBtn.disabled = busy;
+      micBtn.disabled = busy;
+      if (busy) stopListening();
       updateSendEnabled();
     }
 
@@ -672,6 +803,8 @@
         }
         setTimeout(function () { if (!isBusy) input.focus(); }, 220);
       } else {
+        stopSpeaking();
+        stopListening();
         fab.focus();
       }
     }
@@ -680,6 +813,8 @@
     closeBtn.addEventListener('click', function () { setOpen(false); });
     clearBtn.addEventListener('click', function () {
       if (isBusy) return;
+      stopSpeaking();
+      stopListening();
       sessionMessages = [];
       saveSessionMessages();
       renderTranscript();
