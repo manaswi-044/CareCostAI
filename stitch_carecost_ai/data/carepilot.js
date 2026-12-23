@@ -15,8 +15,12 @@
     search_facilities: 'Facilities',
     estimate_out_of_pocket: 'Cost Estimate',
     check_scheme_eligibility: 'Govt Schemes',
-    compare_facilities: 'Comparison'
+    compare_facilities: 'Comparison',
+    analyze_document: 'Bill Explainer'
   };
+
+  var MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+  var ALLOWED_UPLOAD_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
   var STARTER_PROMPTS = [
     'Cataract surgery under ₹15,000 in Hyderabad',
@@ -185,6 +189,33 @@
       '  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;',
       '}',
       '.cp-chip:hover { background: ' + COLORS.surfaceLow + '; border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; }',
+
+      /* --- Attachment preview & button --- */
+      '#carepilot-attach-bar {',
+      '  display: none; align-items: center; gap: 6px; padding: 6px 12px 0;',
+      '  background: ' + COLORS.surface + '; flex-shrink: 0;',
+      '}',
+      '#carepilot-attach-bar.cp-has-file { display: flex; }',
+      '.cp-attach-pill {',
+      '  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;',
+      '  padding: 4px 8px; border-radius: 9999px;',
+      '  background: ' + COLORS.surfaceLow + '; border: 1px solid ' + COLORS.outlineVar + ';',
+      '  font-family: Inter, sans-serif; font-size: 11.5px; color: ' + COLORS.onSurface + ';',
+      '}',
+      '.cp-attach-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }',
+      '.cp-attach-remove {',
+      '  background: none; border: none; color: ' + COLORS.onSurfaceVar + '; cursor: pointer;',
+      '  padding: 0; display: flex; align-items: center; justify-content: center;',
+      '}',
+      '.cp-attach-remove:hover { color: ' + COLORS.error + '; }',
+      '#carepilot-attach-btn {',
+      '  width: 38px; height: 42px; border-radius: 8px; border: 1.5px solid ' + COLORS.outlineVar + ';',
+      '  background: #ffffff; color: ' + COLORS.onSurfaceVar + ';',
+      '  cursor: pointer; display: flex; align-items: center; justify-content: center;',
+      '  flex-shrink: 0; transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;',
+      '}',
+      '#carepilot-attach-btn:hover:not(:disabled) { border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; background: ' + COLORS.surfaceLow + '; }',
+      '#carepilot-attach-btn:disabled { opacity: 0.45; cursor: default; }',
 
       /* --- Input bar --- */
       '#carepilot-inputbar {',
@@ -401,6 +432,24 @@
       'aria-live': 'polite'
     });
 
+    var fileInput = el('input', {
+      id: 'carepilot-file-input',
+      type: 'file',
+      accept: 'image/jpeg,image/png,image/webp,application/pdf',
+      style: 'display:none;'
+    });
+
+    var attachBar = el('div', { id: 'carepilot-attach-bar' });
+
+    var attachBtn = el('button', {
+      id: 'carepilot-attach-btn',
+      type: 'button',
+      title: 'Upload hospital bill or prescription (JPG, PNG, WebP, PDF, max 4 MB)',
+      'aria-label': 'Upload bill or prescription'
+    }, [
+      el('span', { className: 'material-symbols-outlined', textContent: 'attach_file', style: 'font-size:20px;' })
+    ]);
+
     var input = el('input', {
       id: 'carepilot-input',
       type: 'text',
@@ -417,10 +466,11 @@
     ]);
     sendBtn.disabled = true;
 
-    var inputBar = el('div', { id: 'carepilot-inputbar' }, [input, sendBtn]);
+    var inputBar = el('div', { id: 'carepilot-inputbar' }, [fileInput, attachBtn, input, sendBtn]);
 
     panel.appendChild(header);
     panel.appendChild(messagesArea);
+    panel.appendChild(attachBar);
     panel.appendChild(inputBar);
 
     var root = el('div', { id: 'carepilot-root' }, [panel, fab]);
@@ -428,9 +478,45 @@
 
     // ── State ─────────────────────────────────────────────────────────────
     var sessionMessages = loadSessionMessages();
+    var pendingFile = null; // { name, mimeType, dataBase64, size }
     var isOpen = false;
     var isBusy = false;
     var renderedOnce = false;
+
+    function updateSendEnabled() {
+      sendBtn.disabled = isBusy || (!pendingFile && input.value.trim().length === 0);
+    }
+
+    function clearPendingFile() {
+      pendingFile = null;
+      fileInput.value = '';
+      attachBar.innerHTML = '';
+      attachBar.classList.remove('cp-has-file');
+      updateSendEnabled();
+    }
+
+    function renderPendingFile() {
+      attachBar.innerHTML = '';
+      if (!pendingFile) {
+        attachBar.classList.remove('cp-has-file');
+        updateSendEnabled();
+        return;
+      }
+      var sizeKb = Math.max(1, Math.round(pendingFile.size / 1024));
+      var removeBtn = el('button', { className: 'cp-attach-remove', type: 'button', 'aria-label': 'Remove attached file' }, [
+        el('span', { className: 'material-symbols-outlined', textContent: 'close', style: 'font-size:15px;' })
+      ]);
+      removeBtn.addEventListener('click', clearPendingFile);
+
+      var pill = el('div', { className: 'cp-attach-pill' }, [
+        el('span', { className: 'material-symbols-outlined', textContent: pendingFile.mimeType === 'application/pdf' ? 'picture_as_pdf' : 'image', style: 'font-size:15px;color:' + COLORS.primary + ';' }),
+        el('span', { className: 'cp-attach-name', textContent: pendingFile.name + ' (' + sizeKb + ' KB)' }),
+        removeBtn
+      ]);
+      attachBar.appendChild(pill);
+      attachBar.classList.add('cp-has-file');
+      updateSendEnabled();
+    }
 
     function scrollToBottom() {
       messagesArea.scrollTop = messagesArea.scrollHeight;
@@ -441,7 +527,7 @@
       var bubble = el('div', { className: 'cp-bubble cp-bot' });
       renderFormattedText(
         bubble,
-        '**Hi! I\'m CarePilot**\nYour Gemini-powered care navigator. Tell me your treatment, city, budget, or insurance/scheme details and I\'ll:\n• Search curated benchmarks & 30,273 Indian hospitals\n• Estimate out-of-pocket expenses\n• Check PM-JAY, Aarogyasri, CGHS & ESIC eligibility\n• Compare options clearly'
+        '**Hi! I\'m CarePilot**\nYour Gemini-powered care navigator. Tell me your treatment, city, budget, or upload a bill/prescription (📎) and I\'ll:\n• Search curated benchmarks & 30,273 Indian hospitals\n• Estimate out-of-pocket expenses\n• Check PM-JAY, Aarogyasri, CGHS & ESIC eligibility\n• Explain hospital bills & flag generic alternatives'
       );
       bubble.appendChild(el('span', { className: 'cp-time', textContent: timeStr() }));
       group.appendChild(bubble);
@@ -457,6 +543,10 @@
           sendMessage(promptText);
         });
         chipsWrap.appendChild(chip);
+      });
+      chipsWrap.appendChild(el('button', { className: 'cp-chip', type: 'button', textContent: '📎 Explain a bill / prescription' }));
+      chipsWrap.lastChild.addEventListener('click', function () {
+        if (!isBusy) fileInput.click();
       });
       group.appendChild(chipsWrap);
       messagesArea.appendChild(group);
@@ -541,7 +631,8 @@
     function setBusy(busy) {
       isBusy = busy;
       input.disabled = busy;
-      sendBtn.disabled = busy || input.value.trim().length === 0;
+      attachBtn.disabled = busy;
+      updateSendEnabled();
     }
 
     // ── Probe backend health once (updates subtitle honestly) ─────────────
@@ -594,34 +685,99 @@
       input.focus();
     });
 
-    // ── Send message to real Gemini backend ───────────────────────────────
+    attachBtn.addEventListener('click', function () {
+      if (!isBusy) fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (ALLOWED_UPLOAD_MIMES.indexOf(file.type) === -1) {
+        appendMessageDOM({
+          role: 'model',
+          isError: true,
+          text: 'Please upload a JPG, PNG, WebP image, or PDF file (max 4 MB).',
+          ts: Date.now()
+        });
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        appendMessageDOM({
+          role: 'model',
+          isError: true,
+          text: 'That file is larger than 4 MB. Please pick a smaller photo or PDF.',
+          ts: Date.now()
+        });
+        fileInput.value = '';
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        pendingFile = {
+          name: file.name,
+          mimeType: file.type,
+          size: file.size,
+          dataBase64: String(reader.result || '')
+        };
+        renderPendingFile();
+        input.focus();
+      };
+      reader.onerror = function () {
+        appendMessageDOM({
+          role: 'model',
+          isError: true,
+          text: 'Could not read that file. Please try selecting it again.',
+          ts: Date.now()
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ── Send message (text or multimodal bill/prescription) ───────────────
     async function sendMessage(rawText, contextOverride) {
       var text = String(rawText || '').trim();
-      if (!text || isBusy) return;
+      var fileToSend = pendingFile;
+      if ((!text && !fileToSend) || isBusy) return;
 
       // Remove starter chips once conversation begins
       var starters = document.getElementById('carepilot-starters');
       if (starters && starters.parentNode) starters.parentNode.removeChild(starters);
 
+      var displayText = fileToSend
+        ? ('📎 ' + fileToSend.name + (text ? '\n' + text : ''))
+        : text;
+
       var history = buildHistoryForApi();
-      var userMsg = { role: 'user', text: text, ts: Date.now() };
+      var userMsg = { role: 'user', text: displayText, ts: Date.now() };
       sessionMessages.push(userMsg);
       saveSessionMessages();
       appendMessageDOM(userMsg);
 
       input.value = '';
+      if (fileToSend) clearPendingFile();
       setBusy(true);
       showTyping();
 
       try {
-        var response = await fetch('/api/carepilot', {
+        var endpoint = fileToSend ? '/api/carepilot/analyze-doc' : '/api/carepilot';
+        var bodyPayload = fileToSend
+          ? {
+              dataBase64: fileToSend.dataBase64,
+              mimeType: fileToSend.mimeType,
+              question: text,
+              context: getCurrentPageContext(contextOverride)
+            }
+          : {
+              message: text,
+              history: history,
+              context: getCurrentPageContext(contextOverride)
+            };
+
+        var response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: text,
-            history: history,
-            context: getCurrentPageContext(contextOverride)
-          })
+          body: JSON.stringify(bodyPayload)
         });
 
         var payload = {};
@@ -671,9 +827,7 @@
         sendMessage(input.value);
       }
     });
-    input.addEventListener('input', function () {
-      sendBtn.disabled = isBusy || input.value.trim().length === 0;
-    });
+    input.addEventListener('input', updateSendEnabled);
 
     // ── Close on Escape ───────────────────────────────────────────────────
     document.addEventListener('keydown', function (e) {

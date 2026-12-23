@@ -356,8 +356,106 @@ async function runCarePilotTurn(options) {
   };
 }
 
+const ALLOWED_DOC_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+
+const DOC_SYSTEM_INSTRUCTION = [
+  'You are CarePilot, a healthcare billing and affordability explainer for India inside CareCostAI.',
+  'The user has uploaded a photo or PDF of a medical bill, hospital estimate, diagnostic report, or prescription.',
+  'Your job is to help them understand costs transparently — NOT to diagnose, treat, or change any prescribed medicine.',
+  '',
+  'CRITICAL RULES:',
+  '1. List only visible line items, quantities, or medicine names you can actually read. Never guess illegible text — mark unclear items as "(unclear)".',
+  '2. Format all INR amounts using Indian numbering (e.g., ₹1,25,000).',
+  '3. If it is a hospital bill/estimate:',
+  '   - Group key charges clearly (procedure/implant, room/nursing, diagnostics, medicines, consumables/misc).',
+  '   - Flag likely non-payable consumables under standard Indian insurance policies (gloves, drapes, PPE, syringes, admin/registration charges).',
+  '   - Note smart questions to ask the hospital billing desk / TPA (room-rent cap, proportionate deduction, package inclusions, GST/discounts).',
+  '4. If it is a prescription:',
+  '   - Briefly explain what each readable medicine category is commonly associated with only if obvious, and suggest asking a doctor or pharmacist about equivalent generic options at **Jan Aushadhi Kendras** (50–90% lower cost).',
+  '   - NEVER advise stopping, substituting, or changing dosage without consulting the prescribing doctor.',
+  '5. Keep the response concise, calm, structured with short headings and bullet points.',
+  '6. Always end with a brief reminder that this is an indicative AI reading — verify official line items, prices, and coverage with the hospital, pharmacist, or insurer.'
+].join('\n');
+
+async function analyzeMedicalDocument(options) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.statusCode = 503;
+    err.code = 'MISSING_API_KEY';
+    throw err;
+  }
+
+  const mimeType = String(options.mimeType || '').trim().toLowerCase();
+  if (!ALLOWED_DOC_MIMES.has(mimeType)) {
+    const err = new Error('Unsupported file type. Upload a JPG, PNG, WebP image, or PDF.');
+    err.statusCode = 400;
+    err.code = 'INVALID_FILE_TYPE';
+    throw err;
+  }
+
+  let rawData = String(options.dataBase64 || '').trim();
+  const commaIdx = rawData.indexOf(',');
+  if (rawData.startsWith('data:') && commaIdx !== -1) {
+    rawData = rawData.slice(commaIdx + 1);
+  }
+  if (!rawData || rawData.length < 16) {
+    const err = new Error('Uploaded file appears empty.');
+    err.statusCode = 400;
+    err.code = 'EMPTY_FILE';
+    throw err;
+  }
+  // ~6 MB base64 cap (~4.5 MB raw file)
+  if (rawData.length > 6.2 * 1024 * 1024) {
+    const err = new Error('File is too large. Please upload a file under 4 MB.');
+    err.statusCode = 413;
+    err.code = 'FILE_TOO_LARGE';
+    throw err;
+  }
+
+  const { GoogleGenAI } = require('@google/genai');
+  const ai = new GoogleGenAI({ apiKey: apiKey });
+
+  const question = String(options.question || '').trim() ||
+    'Please explain this medical bill, hospital estimate, or prescription in simple language, highlight major cost items or likely non-payable consumables, and suggest questions or generic-medicine savings to check.';
+
+  const promptText = buildUserPromptWithContext(question, options.context);
+
+  const response = await ai.models.generateContent({
+    model: DEFAULT_MODEL,
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          { inlineData: { data: rawData, mimeType: mimeType } },
+          { text: promptText }
+        ]
+      }
+    ],
+    config: {
+      systemInstruction: DOC_SYSTEM_INSTRUCTION,
+      temperature: 0.2
+    }
+  });
+
+  const reply = response.text || 'I could not read clear details from this file. Please upload a brighter, sharper photo or PDF.';
+
+  return {
+    reply: reply,
+    model: DEFAULT_MODEL,
+    usedTools: ['analyze_document'],
+    actions: [
+      { label: 'Compare Costs in Estimator', href: '../cost_estimator_benchmark/code.html', icon: 'calculate' },
+      { label: 'OOP Simulator', href: '../out_of_pocket_cost_breakdown/code.html', icon: 'receipt_long' },
+      { label: 'Check Govt Schemes', href: '../government_schemes_eligibility/code.html', icon: 'health_and_safety' }
+    ],
+    disclaimer: 'Indicative AI reading only. Confirm actual charges, medicines, and coverage with the hospital, pharmacist, or insurer.'
+  };
+}
+
 module.exports = {
   runCarePilotTurn: runCarePilotTurn,
+  analyzeMedicalDocument: analyzeMedicalDocument,
   getModelName: function () { return DEFAULT_MODEL; },
   isConfigured: function () {
     return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your_gemini_api_key_here');

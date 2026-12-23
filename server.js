@@ -37,9 +37,8 @@ const PORT = parseInt(process.env.PORT, 10) || 8080;
 const STATIC_ROOT = path.join(__dirname, 'stitch_carecost_ai');
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '128kb' }));
 
-// Simple per-IP in-memory rate limit for /api/carepilot (protects API key quota)
+// Simple per-IP in-memory rate limit for /api/carepilot routes (protects API key quota)
 const rateBuckets = new Map();
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_REQUESTS = 25;
@@ -69,6 +68,38 @@ setInterval(function () {
     if (now - bucket.start > RATE_WINDOW_MS * 2) rateBuckets.delete(ip);
   }
 }, RATE_WINDOW_MS * 5).unref();
+
+// ── Multimodal Bill / Prescription Analyzer (registered before 128kb parser)
+app.post('/api/carepilot/analyze-doc', carepilotRateLimit, express.json({ limit: '7mb' }), async function (req, res) {
+  const body = req.body || {};
+  try {
+    const result = await carepilotAgent.analyzeMedicalDocument({
+      dataBase64: body.dataBase64,
+      mimeType: body.mimeType,
+      question: body.question,
+      context: body.context
+    });
+    res.json(result);
+  } catch (err) {
+    const status = err.statusCode || (err.status && Number(err.status)) || 500;
+    console.error('[api/carepilot/analyze-doc]', err.message);
+    if (err.code === 'MISSING_API_KEY') {
+      return res.status(503).json({
+        error: 'CarePilot backend is running, but GEMINI_API_KEY is not set yet. Set GEMINI_API_KEY in your .env file (or Cloud Run environment variables) and restart.',
+        code: 'MISSING_API_KEY'
+      });
+    }
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      error: err.code === 'INVALID_FILE_TYPE' || err.code === 'EMPTY_FILE' || err.code === 'FILE_TOO_LARGE'
+        ? err.message
+        : 'CarePilot could not analyze that document right now. Please try a clearer image or try again.',
+      code: err.code || 'GEMINI_DOC_ERROR'
+    });
+  }
+});
+
+// Tight default JSON body limit for all remaining endpoints
+app.use(express.json({ limit: '128kb' }));
 
 // ── Health & metadata ─────────────────────────────────────────────────────
 app.get('/api/health', function (req, res) {
