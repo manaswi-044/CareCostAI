@@ -118,6 +118,13 @@
       '}',
       '#carepilot-header .cp-hdr-btn:hover { background: rgba(255,255,255,0.18); }',
       '#carepilot-header .cp-hdr-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }',
+      '#carepilot-header .cp-lang-btn {',
+      '  background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);',
+      '  color: ' + COLORS.onPrimary + '; border-radius: 9999px; cursor: pointer;',
+      '  padding: 3px 8px; font-family: Inter, sans-serif; font-size: 11px; font-weight: 700;',
+      '  margin-right: 2px; transition: background 0.15s ease;',
+      '}',
+      '#carepilot-header .cp-lang-btn:hover { background: rgba(255,255,255,0.28); }',
 
       /* --- Messages area --- */
       '#carepilot-messages {',
@@ -535,6 +542,38 @@
       el('span', { className: 'material-symbols-outlined', textContent: 'close', style: 'font-size:20px;' })
     ]);
 
+    var LANG_ORDER = [
+      { code: 'en', label: 'EN', title: 'Language: English (click to switch)' },
+      { code: 'te', label: 'తె', title: 'Language: Telugu (click to switch)' },
+      { code: 'hi', label: 'हि', title: 'Language: Hindi (click to switch)' }
+    ];
+
+    function getActiveLangCode() {
+      try { return localStorage.getItem(LANG_KEY) || 'en'; } catch (e) { return 'en'; }
+    }
+
+    var langPillBtn = el('button', {
+      className: 'cp-lang-btn',
+      type: 'button',
+      'aria-label': 'Switch CarePilot reply language'
+    });
+
+    function syncLangPill() {
+      var code = getActiveLangCode();
+      var item = LANG_ORDER.find(function (l) { return l.code === code; }) || LANG_ORDER[0];
+      langPillBtn.textContent = item.label;
+      langPillBtn.title = item.title;
+    }
+    syncLangPill();
+
+    langPillBtn.addEventListener('click', function () {
+      var cur = getActiveLangCode();
+      var idx = LANG_ORDER.findIndex(function (l) { return l.code === cur; });
+      var next = LANG_ORDER[(idx + 1) % LANG_ORDER.length];
+      try { localStorage.setItem(LANG_KEY, next.code); } catch (e) {}
+      syncLangPill();
+    });
+
     var header = el('div', { id: 'carepilot-header' }, [
       el('div', { className: 'cp-avatar' }, [
         el('span', { className: 'material-symbols-outlined', textContent: 'smart_toy', style: 'font-size:20px;' })
@@ -543,7 +582,7 @@
         el('div', { className: 'cp-title', textContent: 'CarePilot' }),
         subtitleEl
       ]),
-      el('div', { className: 'cp-hdr-actions' }, [clearBtn, closeBtn])
+      el('div', { className: 'cp-hdr-actions' }, [langPillBtn, clearBtn, closeBtn])
     ]);
 
     var messagesArea = el('div', {
@@ -900,6 +939,7 @@
       fabIcon.textContent = isOpen ? 'close' : 'smart_toy';
 
       if (isOpen) {
+        syncLangPill();
         if (!renderedOnce) {
           renderedOnce = true;
           renderTranscript();
@@ -1086,6 +1126,7 @@
       },
       setLanguage: function (lang) {
         try { localStorage.setItem(LANG_KEY, String(lang || 'en')); } catch (e) { /* ignore */ }
+        syncLangPill();
       }
     };
   }
