@@ -110,7 +110,24 @@ const officialTariffs = {
     { genericName: 'Glimepiride Tablets IP 1 mg', therapeuticGroup: 'Anti-Diabetic', unitSize: "10's", mrpInr: 4.40, mrpRange: '₹4.40', relatedTreatments: [] },
     { genericName: 'Glimepiride Tablets IP 2 mg', therapeuticGroup: 'Anti-Diabetic', unitSize: "10's", mrpInr: 5.50, mrpRange: '₹5.50', relatedTreatments: [] },
     { genericName: 'Dapagliflozin Tablets 10 mg', therapeuticGroup: 'Anti-Diabetic / Cardiac-Renal', unitSize: "10's", mrpInr: 32.00, mrpRange: '₹32.00', relatedTreatments: ['hemodialysis', 'angioplasty'] },
-    { genericName: 'Metformin Hydrochloride Tablets IP 500 mg', therapeuticGroup: 'Anti-Diabetic', unitSize: "10's", mrpInr: 6.00, mrpRange: '₹6.00', relatedTreatments: [] }
+    { genericName: 'Metformin Hydrochloride Tablets IP 500 mg', therapeuticGroup: 'Anti-Diabetic', unitSize: "10's", mrpInr: 6.00, mrpRange: '₹6.00', relatedTreatments: [] },
+    { genericName: 'Amoxycillin Capsules IP 250 mg', therapeuticGroup: 'Antibiotic', unitSize: "10's", mrpInr: 23.00, mrpRange: '₹20.00 – ₹26.00', relatedTreatments: ['root-canal-crown', 'appendectomy'] },
+    { genericName: 'Amoxycillin Capsules IP 500 mg', therapeuticGroup: 'Antibiotic', unitSize: "10's", mrpInr: 37.00, mrpRange: '₹37.00', relatedTreatments: ['root-canal-crown', 'appendectomy', 'laparoscopic-cholecystectomy'] },
+    { genericName: 'Azithromycin Tablets IP 250 mg', therapeuticGroup: 'Antibiotic', unitSize: "10's", mrpInr: 61.50, mrpRange: '₹53.00 – ₹70.00', relatedTreatments: ['ct-scan-chest'] },
+    { genericName: 'Azithromycin Tablets IP 500 mg', therapeuticGroup: 'Antibiotic', unitSize: "10's", mrpInr: 120.50, mrpRange: '₹105.00 – ₹136.00', relatedTreatments: ['ct-scan-chest'] },
+    { genericName: 'Montelukast Sodium Tablets IP 10 mg', therapeuticGroup: 'Respiratory / Allergy', unitSize: "10's", mrpInr: 10.50, mrpRange: '₹10.00 – ₹11.00', relatedTreatments: [] },
+    { genericName: 'Montelukast 10 mg + Levocetirizine 5 mg Tablets', therapeuticGroup: 'Respiratory / Allergy', unitSize: "10's", mrpInr: 17.00, mrpRange: '₹14.00 – ₹20.00', relatedTreatments: [] },
+    { genericName: 'Amlodipine Tablets IP 5 mg', therapeuticGroup: 'Cardiology / Blood Pressure', unitSize: "10's", mrpInr: 2.75, mrpRange: '₹2.50 – ₹3.00', relatedTreatments: ['angioplasty', 'coronary-angiography'] },
+    { genericName: 'Telmisartan Tablets IP 20 mg', therapeuticGroup: 'Cardiology / Blood Pressure', unitSize: "10's", mrpInr: 10.50, mrpRange: '₹10.50', relatedTreatments: ['angioplasty', 'coronary-angiography'] },
+    { genericName: 'Telmisartan Tablets IP 40 mg', therapeuticGroup: 'Cardiology / Blood Pressure', unitSize: "10's", mrpInr: 11.50, mrpRange: '₹10.00 – ₹13.00', relatedTreatments: ['angioplasty', 'coronary-angiography'] },
+    { genericName: 'Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg Tablets', therapeuticGroup: 'Cardiology / Blood Pressure', unitSize: "10's", mrpInr: 20.50, mrpRange: '₹18.00 – ₹23.00', relatedTreatments: ['angioplasty'] },
+    { genericName: 'Aspirin Enteric Coated Tablets IP 75 mg', therapeuticGroup: 'Cardiology / Antiplatelet', unitSize: "14's", mrpInr: 2.00, mrpRange: '₹2.00', relatedTreatments: ['angioplasty', 'coronary-angiography'] },
+    { genericName: 'Aspirin Tablets IP 150 mg', therapeuticGroup: 'Cardiology / Antiplatelet', unitSize: "14's", mrpInr: 2.00, mrpRange: '₹2.00', relatedTreatments: ['angioplasty', 'coronary-angiography'] },
+    { genericName: 'Omeprazole Gastro-Resistant Capsules IP 20 mg', therapeuticGroup: 'Gastro / PPI', unitSize: "10's", mrpInr: 9.45, mrpRange: '₹9.00 – ₹9.90', relatedTreatments: ['laparoscopic-cholecystectomy', 'hernia-repair', 'appendectomy'] },
+    { genericName: 'Omeprazole 20 mg + Domperidone 10 mg Capsules', therapeuticGroup: 'Gastro / Anti-Reflux', unitSize: "10's", mrpInr: 10.50, mrpRange: '₹10.00 – ₹11.00', relatedTreatments: ['laparoscopic-cholecystectomy'] },
+    { genericName: 'Ondansetron Tablets IP 4 mg', therapeuticGroup: 'Anti-Emetic / Supportive Care', unitSize: "10's", mrpInr: 5.90, mrpRange: '₹5.00 – ₹6.81', relatedTreatments: ['chemotherapy-cycle', 'laparoscopic-cholecystectomy', 'c-section-delivery'] },
+    { genericName: 'Calcium Carbonate + Vitamin D3 Tablets', therapeuticGroup: 'Maternal / Bone Health', unitSize: "10's", mrpInr: 5.50, mrpRange: '₹5.00 – ₹6.00', relatedTreatments: ['normal-delivery', 'c-section-delivery', 'knee-replacement', 'hip-replacement'] },
+    { genericName: 'Folic Acid Tablets IP 5 mg', therapeuticGroup: 'Maternal / Supplement', unitSize: "10's / 15's", mrpInr: 3.00, mrpRange: '₹2.00 – ₹4.00', relatedTreatments: ['normal-delivery', 'c-section-delivery'] }
   ]
 };
 
