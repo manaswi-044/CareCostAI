@@ -124,7 +124,7 @@
         <span class="material-symbols-outlined text-on-primary text-[32px]">family_restroom</span>
         <div class="flex-1">
           <div class="font-headline-sm text-headline-sm text-on-primary font-bold">Reddy Family</div>
-          <div class="font-body-md text-body-md text-on-primary/80">4 members registered</div>
+          <div id="family-count-label" class="font-body-md text-body-md text-on-primary/80">4 members registered</div>
         </div>
         <div class="flex flex-col items-end">
           <div class="font-caption text-caption text-on-primary/70">Floater Coverage</div>
@@ -138,7 +138,7 @@
       </div>
 
       <!-- Add Member Button -->
-      <button onclick="showAddMemberToast()" class="w-full h-11 rounded-lg border-2 border-dashed border-outline-variant text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-1.5 hover:bg-surface-container transition-all">
+      <button type="button" onclick="openAddMemberModal()" class="w-full h-11 rounded-lg border-2 border-dashed border-outline-variant text-on-surface-variant font-label-md text-label-md flex items-center justify-center gap-1.5 hover:bg-surface-container transition-all">
         <span class="material-symbols-outlined text-[20px]">person_add</span> Add Family Member
       </button>
 
@@ -150,11 +150,67 @@
         </div>
         <div class="flex justify-between pt-2 border-t border-surface-container">
           <span class="font-label-md text-label-md text-on-surface font-bold">Total Family OOP</span>
-          <span class="font-headline-sm text-headline-sm text-primary font-extrabold">₹24,200</span>
+          <span id="family-total-oop" class="font-headline-sm text-headline-sm text-primary font-extrabold">₹24,200</span>
         </div>
       </div>
     </div>
   </main>
+
+  <!-- Add Family Member Modal -->
+  <div id="add-member-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" style="background:rgba(6,29,47,0.55);">
+    <div class="w-full max-w-md bg-surface rounded-t-2xl sm:rounded-2xl shadow-2xl border border-outline-variant/40 overflow-hidden">
+      <div class="px-4 py-3 bg-primary text-on-primary flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px]">person_add</span>
+          <h3 class="font-headline-sm text-headline-sm font-bold">Add Family Member</h3>
+        </div>
+        <button type="button" onclick="closeAddMemberModal()" aria-label="Close modal" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <form id="add-member-form" onsubmit="saveNewFamilyMember(event)" class="p-4 flex flex-col gap-3">
+        <div>
+          <label for="fm-name" class="block font-label-sm text-label-sm text-on-surface mb-1">Full Name *</label>
+          <input id="fm-name" type="text" required maxlength="60" placeholder="e.g., Lakshmi Reddy" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fm-relation" class="block font-label-sm text-label-sm text-on-surface mb-1">Relation *</label>
+            <select id="fm-relation" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary">
+              <option>Mother</option>
+              <option>Father</option>
+              <option>Spouse</option>
+              <option>Son</option>
+              <option>Daughter</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="fm-age" class="block font-label-sm text-label-sm text-on-surface mb-1">Age *</label>
+            <input id="fm-age" type="number" required min="0" max="120" value="65" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary"/>
+          </div>
+        </div>
+        <div>
+          <label for="fm-conditions" class="block font-label-sm text-label-sm text-on-surface mb-1">Health Conditions (comma-separated)</label>
+          <input id="fm-conditions" type="text" maxlength="120" placeholder="e.g., Diabetes, Cataract" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary"/>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fm-appt" class="block font-label-sm text-label-sm text-on-surface mb-1">Next Appointment</label>
+            <input id="fm-appt" type="text" maxlength="80" placeholder="Not scheduled" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary"/>
+          </div>
+          <div>
+            <label for="fm-spend" class="block font-label-sm text-label-sm text-on-surface mb-1">Spend This Year (₹)</label>
+            <input id="fm-spend" type="number" min="0" max="10000000" value="0" class="w-full h-11 px-3 rounded-lg bg-surface-container-lowest border border-outline-variant text-body-md outline-none focus:border-primary"/>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeAddMemberModal()" class="flex-1 h-11 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-semibold">Cancel</button>
+          <button type="submit" class="flex-1 h-11 rounded-lg bg-primary text-on-primary font-label-md text-label-md font-bold">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-inverse-surface text-inverse-on-surface font-label-sm text-label-sm shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
@@ -184,12 +240,33 @@
   </nav>
 
   <script>
-    const FAMILY_MEMBERS = [
+    const FAMILY_STORAGE_KEY = 'carecost_saved_family_members';
+    const DEFAULT_FAMILY_MEMBERS = [
       { id: 'arjun', name: 'Arjun Reddy', relation: 'Self', age: 45, initials: 'AR', color: '#006194', conditions: ['Hypertension', 'Mild Diabetes'], nextAppointment: 'Oct 15 — Cardiology', annualSpend: 12500 },
       { id: 'suman', name: 'Suman Reddy', relation: 'Spouse', age: 41, initials: 'SR', color: '#006947', conditions: ['Thyroid (managed)'], nextAppointment: 'Oct 22 — Endocrinology', annualSpend: 6200 },
       { id: 'priya', name: 'Priya Reddy', relation: 'Daughter', age: 16, initials: 'PR', color: '#006a61', conditions: [], nextAppointment: 'Nov 3 — Routine Dental', annualSpend: 3800 },
       { id: 'govind', name: 'Govind Reddy', relation: 'Father', age: 72, initials: 'GR', color: '#005236', conditions: ['COPD', 'Cataract (upcoming)'], nextAppointment: 'Oct 10 — Pulmonology', annualSpend: 1700 }
     ];
+    const MEMBER_COLORS = ['#006194', '#006947', '#006a61', '#005236', '#004b73'];
+
+    function escFamily(val) {
+      return String(val || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function getFamilyMembers() {
+      try {
+        const stored = localStorage.getItem(FAMILY_STORAGE_KEY);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_FAMILY_MEMBERS.slice();
+    }
+
+    function saveFamilyMembers(list) {
+      try { localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+    }
 
     function setTab(tab) {
       ['saved','estimates','family'].forEach(t => {
@@ -316,30 +393,42 @@
     }
 
     function renderFamily() {
+      const members = getFamilyMembers();
       const membersContainer = document.getElementById('family-members');
       membersContainer.innerHTML = '';
-      
+
       const spendTable = document.getElementById('family-spend-table');
       spendTable.innerHTML = '';
 
-      FAMILY_MEMBERS.forEach(m => {
+      let totalSpend = 0;
+
+      members.forEach(m => {
+        totalSpend += Number(m.annualSpend) || 0;
         const card = document.createElement('div');
         card.className = 'bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-container flex flex-col gap-2.5';
+        const safeName = escFamily(m.name);
+        const safeRel = escFamily(m.relation);
+        const safeAppt = escFamily(m.nextAppointment || 'Not scheduled');
+        const conditions = Array.isArray(m.conditions) ? m.conditions : [];
         card.innerHTML = `
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-white font-bold font-headline-sm text-headline-sm" style="background:${m.color}">${m.initials}</div>
+            <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0 text-white font-bold font-headline-sm text-headline-sm" style="background:${escFamily(m.color)}">${escFamily(m.initials)}</div>
             <div class="flex-1 min-w-0">
-              <div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold">${m.name}</div>
-              <div class="font-caption text-caption text-on-surface-variant">${m.relation} • Age ${m.age}</div>
+              <div class="font-body-md-medium text-body-md-medium text-on-surface font-semibold truncate">${safeName}</div>
+              <div class="font-caption text-caption text-on-surface-variant">${safeRel} • Age ${Number(m.age) || 0}</div>
             </div>
+            <button type="button" data-check-id="${escFamily(m.id)}" title="Check scheme eligibility with CarePilot" class="h-8 px-2 rounded-full bg-secondary-container/60 text-secondary font-caption text-caption font-bold flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">smart_toy</span> Schemes
+            </button>
             <a href="../cost_estimator_benchmark/code.html" class="h-8 px-2.5 rounded-full bg-primary text-on-primary font-caption text-caption font-bold flex items-center gap-1 shadow-sm">
               <span class="material-symbols-outlined text-[14px]">calculate</span> Estimate
             </a>
+            ${m.isCustom ? `<button type="button" data-del-id="${escFamily(m.id)}" aria-label="Remove member" class="w-8 h-8 rounded-full hover:bg-error-container/50 text-outline hover:text-error flex items-center justify-center"><span class="material-symbols-outlined text-[18px]">delete</span></button>` : ''}
           </div>
 
-          ${m.conditions.length > 0 ? `
+          ${conditions.length > 0 ? `
           <div class="flex flex-wrap gap-1">
-            ${m.conditions.map(c => `<span class="px-2 py-0.5 rounded-full bg-error-container/60 text-on-error-container font-caption text-caption font-semibold">${c}</span>`).join('')}
+            ${conditions.map(c => `<span class="px-2 py-0.5 rounded-full bg-error-container/60 text-on-error-container font-caption text-caption font-semibold">${escFamily(c)}</span>`).join('')}
           </div>
           ` : '<div class="font-caption text-caption text-tertiary font-semibold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">check_circle</span> No active conditions</div>'}
 
@@ -347,22 +436,91 @@
             <span class="material-symbols-outlined text-primary text-[16px] shrink-0">event</span>
             <div class="min-w-0">
               <div class="font-caption text-caption text-on-surface-variant">Next Appointment</div>
-              <div class="font-label-sm text-label-sm text-on-surface font-semibold truncate">${m.nextAppointment}</div>
+              <div class="font-label-sm text-label-sm text-on-surface font-semibold truncate">${safeAppt}</div>
             </div>
           </div>
         `;
+        const schemeBtn = card.querySelector('[data-check-id]');
+        if (schemeBtn) {
+          schemeBtn.addEventListener('click', () => {
+            if (window.CarePilot && typeof window.CarePilot.openWithPrompt === 'function') {
+              window.CarePilot.openWithPrompt('Check government healthcare scheme eligibility for my ' + m.relation + ' (' + m.name + '), age ' + m.age + (conditions.length ? ', conditions: ' + conditions.join(', ') : '') + '.');
+            }
+          });
+        }
+        const delBtn = card.querySelector('[data-del-id]');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => removeFamilyMember(m.id));
+        }
         membersContainer.appendChild(card);
 
-        // Spend row
         const row = document.createElement('div');
         row.className = 'flex items-center gap-2 py-1.5 border-b border-surface-container last:border-0';
         row.innerHTML = `
-          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-[10px] shrink-0" style="background:${m.color}">${m.initials}</div>
-          <span class="flex-1 font-body-md text-body-md text-on-surface">${m.name} <span class="text-on-surface-variant">(${m.relation})</span></span>
-          <span class="font-label-md text-label-md text-on-surface font-bold">₹${m.annualSpend.toLocaleString('en-IN')}</span>
+          <div class="w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-[10px] shrink-0" style="background:${escFamily(m.color)}">${escFamily(m.initials)}</div>
+          <span class="flex-1 font-body-md text-body-md text-on-surface">${safeName} <span class="text-on-surface-variant">(${safeRel})</span></span>
+          <span class="font-label-md text-label-md text-on-surface font-bold">₹${(Number(m.annualSpend) || 0).toLocaleString('en-IN')}</span>
         `;
         spendTable.appendChild(row);
       });
+
+      const countEl = document.getElementById('family-count-label');
+      if (countEl) countEl.textContent = members.length + ' member' + (members.length === 1 ? '' : 's') + ' registered';
+      const totalEl = document.getElementById('family-total-oop');
+      if (totalEl) totalEl.textContent = '₹' + totalSpend.toLocaleString('en-IN');
+    }
+
+    function openAddMemberModal() {
+      const modal = document.getElementById('add-member-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('fm-name').focus();
+    }
+
+    function closeAddMemberModal() {
+      const modal = document.getElementById('add-member-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('add-member-form').reset();
+    }
+
+    function saveNewFamilyMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('fm-name').value.trim();
+      const relation = document.getElementById('fm-relation').value;
+      const age = Math.max(0, Math.min(120, parseInt(document.getElementById('fm-age').value, 10) || 0));
+      const condRaw = document.getElementById('fm-conditions').value.trim();
+      const conditions = condRaw ? condRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+      const nextAppointment = document.getElementById('fm-appt').value.trim() || 'Not scheduled';
+      const annualSpend = Math.max(0, parseInt(document.getElementById('fm-spend').value, 10) || 0);
+
+      if (!name) return;
+      const parts = name.split(/\s+/).filter(Boolean);
+      const initials = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+      const list = getFamilyMembers();
+      list.push({
+        id: 'fm-' + Date.now(),
+        name: name,
+        relation: relation,
+        age: age,
+        initials: initials,
+        color: MEMBER_COLORS[list.length % MEMBER_COLORS.length],
+        conditions: conditions,
+        nextAppointment: nextAppointment,
+        annualSpend: annualSpend,
+        isCustom: true
+      });
+      saveFamilyMembers(list);
+      closeAddMemberModal();
+      renderFamily();
+      showToast(name + ' added to your family profile!');
+    }
+
+    function removeFamilyMember(id) {
+      const list = getFamilyMembers().filter(m => m.id !== id);
+      saveFamilyMembers(list);
+      renderFamily();
+      showToast('Family member removed.');
     }
 
     function removeItem(type, id, btn) {
@@ -371,7 +529,9 @@
       if (card) { card.style.opacity = '0'; card.style.transform = 'scale(0.95)'; card.style.transition = 'all 0.2s ease'; setTimeout(() => { card.remove(); renderSaved(); }, 200); }
     }
 
-    function showAddMemberToast() { showToast('Add Member: Available in full product'); }
+    document.getElementById('add-member-modal').addEventListener('click', function (e) {
+      if (e.target === this) closeAddMemberModal();
+    });
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
