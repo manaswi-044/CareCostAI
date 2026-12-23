@@ -165,8 +165,8 @@ let directoryStates = [];
           accreditation: String(r.accreditation || '').trim(),
           emergencyServices: String(r.emergencyServices || '').trim(),
           emergency: emergency,
-          latitude: typeof r.latitude === 'number' && Number.isFinite(r.latitude) ? r.latitude : null,
-          longitude: typeof r.longitude === 'number' && Number.isFinite(r.longitude) ? r.longitude : null,
+          latitude: (typeof r.latitude === 'number' && Number.isFinite(r.latitude) && r.latitude >= 6 && r.latitude <= 38 && typeof r.longitude === 'number' && r.longitude >= 68 && r.longitude <= 98) ? r.latitude : null,
+          longitude: (typeof r.longitude === 'number' && Number.isFinite(r.longitude) && r.longitude >= 68 && r.longitude <= 98 && typeof r.latitude === 'number' && r.latitude >= 6 && r.latitude <= 38) ? r.longitude : null,
           source: 'Government hospital directory',
           pricesVerified: false
         },
@@ -1143,22 +1143,28 @@ function planTreatmentJourney(params) {
   const hasGovtScheme = Boolean(p.hasGovtScheme);
   const schemeId = String(p.schemeId || (financialTier === 'bpl' || financialTier === 'low_income' ? 'pmjay' : 'none')).toLowerCase();
 
-  // Check if user requested a non-Hyderabad city/state
-  const askingNonHyd =
-    (city && !/hyderabad|secunderabad|banjara|jubilee|mehdipatnam|somajiguda|abids|afzal/i.test(city)) ||
-    (state && !/telangana/i.test(state));
-
-  // 1) Evaluate curated cost-benchmarked Hyderabad hospitals
+  // 1) Evaluate curated cost-benchmarked metro hospitals (Hyderabad, Bengaluru, Mumbai, Pune, Chennai, New Delhi)
   let curatedCandidates = curatedFacilities.filter(function (f) {
     return f.procedureCosts && f.procedureCosts[costKey] !== null && f.procedureCosts[costKey] !== undefined;
   });
 
-  if (askingNonHyd && !hasCoords) {
-    curatedCandidates = [];
-  } else if (hasCoords) {
-    // Only score curated Hyderabad facilities if user GPS is within 120 km of Hyderabad
+  if (hasCoords) {
     curatedCandidates = curatedCandidates.filter(function (f) {
       return haversineKm(userLat, userLng, f.lat, f.lng) <= 120;
+    });
+  } else if (city || state) {
+    const cityL = city.toLowerCase();
+    const stateL = state.toLowerCase();
+    curatedCandidates = curatedCandidates.filter(function (f) {
+      const fLoc = (f.city + ' ' + f.area).toLowerCase();
+      const cityHit = !cityL || fLoc.includes(cityL) || (cityL === 'bangalore' && fLoc.includes('bengaluru')) || (cityL === 'delhi' && fLoc.includes('new delhi'));
+      const stateHit = !stateL || fLoc.includes(stateL);
+      return cityHit && stateHit;
+    });
+  } else {
+    // Default overview stays scoped to Hyderabad when neither city nor GPS is provided
+    curatedCandidates = curatedCandidates.filter(function (f) {
+      return f.city.toLowerCase().includes('hyderabad');
     });
   }
 
