@@ -996,9 +996,14 @@
           <div class="font-label-sm text-label-sm text-on-surface font-bold">
             Top Recommendations for ${escJ(data.treatment.shortName)} (${escJ(data.profile.locationLabel)})
           </div>
-          <button type="button" onclick="askCarePilotAboutJourney()" class="h-8 px-3 rounded-full bg-secondary-container/60 text-secondary font-caption text-caption font-bold flex items-center gap-1">
-            <span class="material-symbols-outlined text-[14px]">smart_toy</span> Explain with CarePilot
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="saveCurrentJourney()" class="h-8 px-3 rounded-full bg-primary text-on-primary font-caption text-caption font-bold flex items-center gap-1 shadow-sm active:scale-95 transition-transform">
+              <span class="material-symbols-outlined text-[14px]">bookmark_add</span> Save Journey
+            </button>
+            <button type="button" onclick="askCarePilotAboutJourney()" class="h-8 px-3 rounded-full bg-secondary-container/60 text-secondary font-caption text-caption font-bold flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]">smart_toy</span> Explain with CarePilot
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">${cardsHtml}</div>
         ${timelineHtml}
@@ -1006,8 +1011,57 @@
         <p class="font-caption text-caption text-outline italic">${escJ(data.disclaimer)}</p>
       `;
 
-      // Remember latest query for CarePilot shortcut
+      // Remember latest query and plan for Save / CarePilot shortcuts
       window.__lastJourneyQuery = reqPayload;
+      window.__lastJourneyData = data;
+    }
+
+    function saveCurrentJourney() {
+      const data = window.__lastJourneyData;
+      if (!data || !Array.isArray(data.recommendations) || data.recommendations.length === 0) {
+        showToast('Run the journey planner first.');
+        return;
+      }
+      const top = data.recommendations[0];
+      const steps = ((data.journeyTimeline && data.journeyTimeline.steps) || []).map(s => ({
+        step: s.step,
+        title: s.title,
+        duration: s.duration,
+        facility: s.facility,
+        travelCost: Number(s.travelCost) || 0,
+        hasTrip: Boolean(s.hasTrip),
+        done: false
+      }));
+
+      const journey = {
+        id: 'journey-' + data.treatment.id + '-' + Date.now(),
+        treatmentId: data.treatment.id,
+        treatmentName: data.treatment.shortName || data.treatment.name,
+        hospitalId: top.id,
+        hospitalName: top.shortName || top.name,
+        area: top.area || top.city || '',
+        distanceKm: top.distanceKm,
+        transportMode: data.transportMode ? data.transportMode.label : 'Auto-Rickshaw',
+        visitsEstimated: data.treatment.visitsEstimated || steps.length,
+        estimatedTreatmentOOP: top.estimatedTreatmentOOP,
+        estimatedTransportTotal: top.transport ? top.transport.totalTransportCost : 0,
+        totalJourneyCost: top.totalJourneyCost,
+        pricesVerified: Boolean(top.pricesVerified),
+        budget: data.profile ? data.profile.budget : null,
+        steps: steps,
+        savedAt: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })
+      };
+
+      try {
+        const key = 'carecost_saved_journeys';
+        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+        const list = Array.isArray(existing) ? existing : [];
+        list.unshift(journey);
+        localStorage.setItem(key, JSON.stringify(list.slice(0, 10)));
+        showToast('Journey saved! Track steps in Saved & Family.');
+      } catch (e) {
+        showToast('Could not save journey in browser storage.');
+      }
     }
 
     function askCarePilotAboutJourney() {
