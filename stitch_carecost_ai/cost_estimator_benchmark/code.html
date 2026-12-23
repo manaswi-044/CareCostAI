@@ -173,7 +173,18 @@
 
     <!-- Estimator Input Controls Card -->
     <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md mb-space-md border border-surface-container">
-      
+
+      <!-- Optional Family Profile Auto-Fill -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-primary/5 border border-primary/15">
+        <label for="est-family-select" class="font-label-sm text-label-sm text-primary font-semibold flex items-center gap-1.5 shrink-0">
+          <span class="material-symbols-outlined text-[18px]">family_restroom</span>
+          Auto-fill for family member:
+        </label>
+        <select id="est-family-select" onchange="applyEstimatorFamilyMember(this.value)" class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest text-on-surface text-body-md border border-outline-variant/40 outline-none focus:border-primary">
+          <option value="">Choose member (optional)</option>
+        </select>
+      </div>
+
       <!-- Treatment Selector Header -->
       <div class="flex flex-col gap-1.5">
         <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center justify-between">
@@ -520,8 +531,47 @@
         }
       }
 
+      populateEstimatorFamilySelect();
       recalculate();
     });
+
+    function getSharedFamilyList() {
+      try {
+        const stored = localStorage.getItem('carecost_saved_family_members');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return [
+        { id: 'arjun', name: 'Arjun Reddy', relation: 'Self', age: 45 },
+        { id: 'suman', name: 'Suman Reddy', relation: 'Spouse', age: 41 },
+        { id: 'priya', name: 'Priya Reddy', relation: 'Daughter', age: 16 },
+        { id: 'govind', name: 'Govind Reddy', relation: 'Father', age: 72 }
+      ];
+    }
+
+    function populateEstimatorFamilySelect() {
+      const sel = document.getElementById('est-family-select');
+      if (!sel) return;
+      getSharedFamilyList().forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name + ' (' + m.relation + ', Age ' + m.age + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyEstimatorFamilyMember(memberId) {
+      if (!memberId) return;
+      const member = getSharedFamilyList().find(m => m.id === memberId);
+      if (!member) return;
+      const age = Number(member.age) || 45;
+      const targetBucket = age < 18 ? '15' : (age <= 45 ? '35' : (age <= 60 ? '52' : '65'));
+      const btn = document.querySelector('#age-selector button[data-age="' + targetBucket + '"]');
+      if (btn && typeof selectAge === 'function') selectAge(btn);
+      showToast('Auto-filled age for ' + member.name + ' (' + age + ' yrs).');
+    }
 
     function handleTreatmentChange() {
       const select = document.getElementById('treatment-select');

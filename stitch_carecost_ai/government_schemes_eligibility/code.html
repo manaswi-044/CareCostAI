@@ -85,6 +85,17 @@
 
       <!-- Questions Form -->
       <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-container flex flex-col gap-4">
+        <!-- Optional Family Profile Auto-Fill -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-lg bg-primary/5 border border-primary/15">
+          <label for="chk-family-select" class="font-label-sm text-label-sm text-primary font-semibold flex items-center gap-1.5 shrink-0">
+            <span class="material-symbols-outlined text-[18px]">family_restroom</span>
+            Auto-fill for family member:
+          </label>
+          <select id="chk-family-select" onchange="applySchemeFamilyMember(this.value)" class="flex-1 h-9 px-2.5 rounded-lg bg-surface-container-lowest text-on-surface text-body-md border border-outline-variant/40 outline-none focus:border-primary">
+            <option value="">Choose member (optional)</option>
+          </select>
+        </div>
+
         <!-- Age -->
         <div class="flex flex-col gap-1.5">
           <label class="font-label-md text-label-md text-on-surface font-semibold flex items-center gap-1.5">
@@ -211,7 +222,46 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       renderSchemes();
+      populateSchemeFamilySelect();
     });
+
+    function getSchemeFamilyList() {
+      try {
+        const stored = localStorage.getItem('carecost_saved_family_members');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return [
+        { id: 'arjun', name: 'Arjun Reddy', relation: 'Self', age: 45 },
+        { id: 'suman', name: 'Suman Reddy', relation: 'Spouse', age: 41 },
+        { id: 'priya', name: 'Priya Reddy', relation: 'Daughter', age: 16 },
+        { id: 'govind', name: 'Govind Reddy', relation: 'Father', age: 72 }
+      ];
+    }
+
+    function populateSchemeFamilySelect() {
+      const sel = document.getElementById('chk-family-select');
+      if (!sel) return;
+      getSchemeFamilyList().forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = m.name + ' (' + m.relation + ', Age ' + m.age + ')';
+        sel.appendChild(opt);
+      });
+    }
+
+    function applySchemeFamilyMember(memberId) {
+      if (!memberId) return;
+      const member = getSchemeFamilyList().find(m => m.id === memberId);
+      if (!member) return;
+      const age = Math.max(18, Math.min(90, Number(member.age) || 45));
+      const slider = document.getElementById('q-age');
+      const label = document.getElementById('q-age-label');
+      if (slider) slider.value = age;
+      if (label) label.textContent = member.age + ' years' + (Number(member.age) < 18 ? ' (minor)' : '');
+    }
 
     function setTab(tab) {
       currentTab = tab;
