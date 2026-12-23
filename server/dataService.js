@@ -1215,5 +1215,6 @@ module.exports = {
   estimateOutOfPocket: estimateOutOfPocket,
   checkSchemeEligibility: checkSchemeEligibility,
   compareFacilities: compareFacilities,
-  planTreatmentJourney: planTreatmentJourney
+  planTreatmentJourney: planTreatmentJourney,
+  estimateTransportCost: estimateTransportCost
 };

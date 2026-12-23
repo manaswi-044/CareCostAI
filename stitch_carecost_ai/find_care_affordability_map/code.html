@@ -1006,7 +1006,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
                   ${isTop ? '<span class="px-2 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">#1 Best Match</span>' : `<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[10px] font-bold">#${idx + 1}</span>`}
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escJ(budgetLabel)}</span>
-                  ${r.distanceKm !== null ? `<span class="font-caption text-caption text-on-surface-variant">${r.distanceKm} km</span>` : ''}
+                  ${r.distanceKm !== null ? `<span class="font-caption text-caption text-on-surface-variant">${r.distanceKm} km${r.durationMin ? ' (~' + r.durationMin + ' min)' : ''}</span>` : ''}
                 </div>
                 <div class="font-label-md text-label-md font-bold text-on-surface truncate">${escJ(r.shortName || r.name)}</div>
                 <div class="font-caption text-caption text-on-surface-variant">${escJ(r.typeBadge || r.type)} • ${escJ(r.area || r.city)}</div>

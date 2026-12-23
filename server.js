@@ -31,6 +31,7 @@ const express = require('express');
 
 const dataService = require('./server/dataService');
 const carepilotAgent = require('./server/carepilotAgent');
+const routingService = require('./server/routingService');
 
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 8080;
@@ -174,9 +175,20 @@ app.post('/api/compare', function (req, res) {
 });
 
 // ── Full Treatment Journey, Transport Cost & Best-Affordable-Nearest Ranker
-app.post('/api/journey', function (req, res) {
-  const result = dataService.planTreatmentJourney(req.body || {});
+app.post('/api/journey', async function (req, res) {
+  const body = req.body || {};
+  const result = dataService.planTreatmentJourney(body);
   if (result.error) return res.status(400).json(result);
+
+  const lat = Number(body.latitude !== undefined ? body.latitude : body.lat);
+  const lng = Number(body.longitude !== undefined ? body.longitude : body.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
+    await routingService.enrichJourneyWithRoadRoutes(
+      result,
+      { latitude: lat, longitude: lng },
+      dataService.estimateTransportCost
+    );
+  }
   res.json(result);
 });
 
