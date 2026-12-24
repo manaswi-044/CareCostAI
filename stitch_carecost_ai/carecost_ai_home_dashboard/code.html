@@ -97,7 +97,7 @@
 <button class="quick-chip shrink-0 px-space-sm py-1 bg-white/80 backdrop-blur-sm text-on-surface rounded-full font-label-sm text-label-sm shadow-sm active:scale-95 transition-all hover:bg-white border border-white/70" data-treatment-id="cataract-surgery">
           Cataract Surgery
         </button>
-<button class="quick-chip shrink-0 px-space-sm py-1 bg-white/80 backdrop-blur-sm text-on-surface rounded-full font-label-sm text-label-sm shadow-sm active:scale-95 transition-all hover:bg-white border border-white/70" data-treatment-id="knee-replacement">
+<button class="quick-chip shrink-0 px-space-sm py-1 bg-white/80 backdrop-blur-sm text-on-surface rounded-full font-label-sm text-label-sm shadow-sm active:scale-95 transition-all hover:bg-white border border-white/70" data-treatment-id="mri-knee">
           MRI Knee
         </button>
 <button class="quick-chip shrink-0 px-space-sm py-1 bg-white/80 backdrop-blur-sm text-on-surface rounded-full font-label-sm text-label-sm shadow-sm active:scale-95 transition-all hover:bg-white border border-white/70" data-treatment-id="normal-delivery">
@@ -113,7 +113,7 @@
 <span class="material-symbols-outlined text-[20px]">calculate</span>
 <span>Estimate My Cost</span>
 </button>
-<button onclick="window.location.href='../find_care_affordability_map/code.html'" class="h-12 w-full rounded-lg bg-surface-container-highest/80 hover:bg-surface-container-highest text-primary font-body-lg-medium text-body-lg-medium flex items-center justify-center gap-space-xs active:scale-[0.98] transition-transform cursor-pointer border border-primary/10">
+<button onclick="openFindCareFromHome()" class="h-12 w-full rounded-lg bg-surface-container-highest/80 hover:bg-surface-container-highest text-primary font-body-lg-medium text-body-lg-medium flex items-center justify-center gap-space-xs active:scale-[0.98] transition-transform cursor-pointer border border-primary/10">
 <span class="material-symbols-outlined text-[20px]">near_me</span>
 <span>Find Care Near Me</span>
 </button>
@@ -553,8 +553,16 @@
         }
       });
 
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          window.openSelectedTreatmentEstimate();
+        }
+      });
+
       clearBtn.addEventListener('click', () => {
         input.value = '';
+        selectedTreatmentId = null;
         clearBtn.classList.add('hidden');
         input.focus();
       });
@@ -572,16 +580,46 @@
     });
 
     window.openSelectedTreatmentEstimate = () => {
-      const query = input ? input.value.trim().toLowerCase() : '';
+      const rawQuery = input ? input.value.trim() : '';
+      const target = '../cost_estimator_benchmark/code.html';
+      if (selectedTreatmentId) {
+        window.location.href = `${target}?treatment=${encodeURIComponent(selectedTreatmentId)}`;
+        return;
+      }
+      if (!rawQuery) {
+        window.location.href = target;
+        return;
+      }
+      const lower = rawQuery.toLowerCase();
       const treatmentAliases = {
         'cataract surgery': 'cataract-surgery',
+        'cataract': 'cataract-surgery',
         'mri knee': 'mri-knee',
         'normal delivery': 'normal-delivery',
-        'dialysis': 'hemodialysis'
+        'dialysis': 'hemodialysis',
+        'mri brain': 'mri-brain',
+        'knee replacement': 'knee-replacement',
+        'angioplasty': 'angioplasty',
+        'gallbladder surgery': 'laparoscopic-cholecystectomy'
       };
-      const treatmentId = selectedTreatmentId || treatmentAliases[query];
-      const target = '../cost_estimator_benchmark/code.html';
-      window.location.href = treatmentId ? `${target}?treatment=${encodeURIComponent(treatmentId)}` : target;
+      if (treatmentAliases[lower]) {
+        window.location.href = `${target}?treatment=${encodeURIComponent(treatmentAliases[lower])}`;
+        return;
+      }
+      // Always preserve EXACT user text for any custom/unlisted health problem (e.g., "brainclot")
+      window.location.href = `${target}?query=${encodeURIComponent(rawQuery)}`;
+    };
+
+    window.openFindCareFromHome = () => {
+      const rawQuery = input ? input.value.trim() : '';
+      const target = '../find_care_affordability_map/code.html';
+      if (selectedTreatmentId) {
+        window.location.href = `${target}?treatment=${encodeURIComponent(selectedTreatmentId)}`;
+      } else if (rawQuery) {
+        window.location.href = `${target}?query=${encodeURIComponent(rawQuery)}`;
+      } else {
+        window.location.href = target;
+      }
     };
 
     // Wire language selector (EN / తెలుగు / हिन्दी) to CarePilot preference

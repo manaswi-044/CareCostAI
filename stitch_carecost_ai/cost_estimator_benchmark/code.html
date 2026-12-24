@@ -163,7 +163,7 @@
         <span class="material-symbols-outlined text-[15px]">auto_awesome</span>
         <span class="font-caption text-caption uppercase tracking-wider font-semibold">AI Cost Benchmark Engine</span>
       </div>
-      <h1 class="font-headline-lg-mobile md:font-headline-lg text-on-surface tracking-tight font-bold">
+      <h1 id="estimator-page-title" class="font-headline-lg-mobile md:font-headline-lg text-on-surface tracking-tight font-bold">
         Healthcare Cost Estimator
       </h1>
       <p class="font-body-md text-body-md text-on-surface-variant">
@@ -192,13 +192,20 @@
             <span class="material-symbols-outlined text-primary text-[18px]">medical_services</span>
             Medical Condition / Treatment
           </span>
-          <span class="font-caption text-caption text-on-surface-variant">7 Indian Benchmarks</span>
+          <span id="benchmark-count-label" class="font-caption text-caption text-on-surface-variant">18 Indian Benchmarks</span>
         </label>
         <div class="relative">
           <select id="treatment-select" class="w-full h-12 px-3 pr-10 rounded-lg bg-surface-container-low text-on-surface font-body-md-medium border border-outline-variant/40 focus:border-primary focus:outline-none appearance-none cursor-pointer transition-colors" onchange="handleTreatmentChange()">
             <!-- Populated dynamically via JS -->
           </select>
           <span class="material-symbols-outlined absolute right-3 top-3 text-on-surface-variant pointer-events-none">unfold_more</span>
+        </div>
+        <!-- Free-text custom condition search directly inside Estimator -->
+        <div class="flex items-center gap-2 pt-1">
+          <input id="custom-condition-input" type="text" maxlength="100" placeholder="Condition not listed? Type it (e.g. brain clot, dengue, migraine)" class="flex-1 h-10 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-md text-body-md border border-outline-variant/50 focus:border-primary outline-none"/>
+          <button type="button" onclick="applyCustomConditionInput()" class="h-10 px-3.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm font-semibold shrink-0 hover:bg-primary-container transition-colors">
+            Search
+          </button>
         </div>
         <p id="treatment-description" class="font-caption text-caption text-on-surface-variant italic mt-0.5"></p>
       </div>
@@ -312,8 +319,11 @@
       </div>
     </div>
 
+    <!-- Custom / Unlisted Health Problem Banner (always reflects exact user query) -->
+    <div id="custom-condition-banner" class="hidden rounded-xl p-space-md shadow-sm flex flex-col gap-2.5 mb-space-md border"></div>
+
     <!-- Live Cost Estimation Output Card (Feature 1) -->
-    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-md flex flex-col gap-space-md mb-space-md border border-surface-container">
+    <div id="output-estimate-card" class="bg-surface-container-lowest rounded-xl p-space-md shadow-md flex flex-col gap-space-md mb-space-md border border-surface-container">
       
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
         <div>
@@ -447,7 +457,7 @@
     </div>
 
     <!-- Feature 8: Personalized Care Path Journey -->
-    <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md mb-space-md border border-surface-container">
+    <div id="care-path-card" class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-md mb-space-md border border-surface-container">
       <div class="flex items-center justify-between">
         <div>
           <span class="font-caption text-caption text-primary uppercase font-bold tracking-wider">Step-by-Step Care Journey</span>
@@ -507,11 +517,139 @@
     let hasGovtScheme = true;
     let hasInsurance = true;
     let currentWard = 'twin';
+    let activeCustomQuery = null; // { userQuery, matchType, specialtyHint, isUrgent, note, treatment }
+
+    function escEst(val) {
+      return String(val || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function applyQueryResolution(rawQuery) {
+      const treatmentSelect = document.getElementById('treatment-select');
+      const customInput = document.getElementById('custom-condition-input');
+      if (customInput) customInput.value = rawQuery;
+
+      const res = window.CareCostData.resolveUserQuery(rawQuery);
+      if (res.matchType === 'exact' && res.treatment) {
+        activeCustomQuery = null;
+        currentTreatmentId = res.treatment.id;
+        treatmentSelect.value = res.treatment.id;
+        updateCustomConditionUI();
+        recalculate();
+        return;
+      }
+
+      activeCustomQuery = res;
+      if (res.treatment) {
+        currentTreatmentId = res.treatment.id;
+        treatmentSelect.value = res.treatment.id;
+      }
+      updateCustomConditionUI();
+      if (res.treatment) recalculate();
+    }
+
+    function applyCustomConditionInput() {
+      const raw = document.getElementById('custom-condition-input').value.trim();
+      if (!raw) {
+        activeCustomQuery = null;
+        updateCustomConditionUI();
+        recalculate();
+        return;
+      }
+      applyQueryResolution(raw);
+    }
+
+    function clearCustomCondition() {
+      activeCustomQuery = null;
+      const customInput = document.getElementById('custom-condition-input');
+      if (customInput) customInput.value = '';
+      updateCustomConditionUI();
+      recalculate();
+    }
+
+    function updateCustomConditionUI() {
+      const banner = document.getElementById('custom-condition-banner');
+      const pageTitle = document.getElementById('estimator-page-title');
+      const estCard = document.getElementById('output-estimate-card');
+      const pathCard = document.getElementById('care-path-card');
+
+      if (!activeCustomQuery || !activeCustomQuery.userQuery) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        pageTitle.textContent = 'Healthcare Cost Estimator';
+        estCard.classList.remove('hidden');
+        pathCard.classList.remove('hidden');
+        return;
+      }
+
+      const q = activeCustomQuery.userQuery;
+      const safeQ = escEst(q);
+      const spec = escEst(activeCustomQuery.specialtyHint || 'General Medicine');
+      const isUrgent = Boolean(activeCustomQuery.isUrgent);
+      const hasRelated = Boolean(activeCustomQuery.treatment);
+
+      pageTitle.textContent = q + ' — Care & Cost Guidance';
+      banner.className = 'rounded-xl p-space-md shadow-sm flex flex-col gap-2.5 mb-space-md border ' +
+        (isUrgent ? 'bg-error-container/70 border-error/40' : 'bg-primary/5 border-primary/25');
+
+      banner.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isUrgent ? 'bg-error text-on-error' : 'bg-primary text-on-primary'}">
+                ${isUrgent ? 'URGENT • CALL 108 IF EMERGENCY' : (hasRelated ? 'Related Diagnostic Benchmark' : 'Custom Health Problem')}
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant text-[11px] font-semibold">Specialty: ${spec}</span>
+            </div>
+            <h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">
+              Showing guidance for: “${safeQ}”
+            </h2>
+            <p class="font-body-md text-body-md ${isUrgent ? 'text-on-error-container' : 'text-on-surface-variant'} leading-snug">
+              ${escEst(activeCustomQuery.note || '')}
+            </p>
+            ${hasRelated ? `<p class="font-caption text-caption text-on-surface-variant italic">Below you see a reference benchmark for <strong>${escEst(activeCustomQuery.treatment.name)}</strong> only — not a fixed full-treatment quote for “${safeQ}”.</p>` : `<p class="font-caption text-caption text-on-surface-variant italic">Unrelated catalog estimates (like Cataract Surgery) are hidden so you are never shown misleading numbers.</p>`}
+          </div>
+          <button type="button" onclick="clearCustomCondition()" aria-label="Clear custom condition" class="w-8 h-8 rounded-full bg-surface-container-lowest/80 text-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          ${isUrgent ? `<a href="tel:108" class="h-10 px-3.5 rounded-lg bg-error text-on-error font-label-sm text-label-sm font-bold flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px]">call</span>Call 108 Emergency</a>` : ''}
+          <button type="button" onclick="askCarePilotAboutCustom()" class="h-10 px-3.5 rounded-lg bg-primary text-on-primary font-label-sm text-label-sm font-bold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">smart_toy</span>Ask CarePilot About “${safeQ}”
+          </button>
+          <a href="../find_care_affordability_map/code.html?query=${encodeURIComponent(q)}" class="h-10 px-3.5 rounded-lg bg-surface-container-lowest border border-primary/25 text-primary font-label-sm text-label-sm font-semibold flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]">local_hospital</span>Find Hospitals for “${safeQ}”
+          </a>
+        </div>
+      `;
+      banner.classList.remove('hidden');
+
+      if (hasRelated) {
+        estCard.classList.remove('hidden');
+        pathCard.classList.remove('hidden');
+      } else {
+        estCard.classList.add('hidden');
+        pathCard.classList.add('hidden');
+      }
+    }
+
+    function askCarePilotAboutCustom() {
+      if (!activeCustomQuery || !activeCustomQuery.userQuery) return;
+      const q = activeCustomQuery.userQuery;
+      const prompt =
+        'I need help with "' + q + '" (likely specialty: ' + (activeCustomQuery.specialtyHint || 'General Medicine') +
+        '). Explain typical cost components to ask hospitals about (do NOT guess unverified prices), relevant Indian government schemes (PM-JAY / state schemes), which specialist hospitals to look for, and transport planning tips.';
+      if (window.CarePilot && typeof window.CarePilot.openWithPrompt === 'function') {
+        window.CarePilot.openWithPrompt(prompt, { customQuery: q });
+      }
+    }
 
     // Initialize Page & Populate Selectors
     window.addEventListener('DOMContentLoaded', () => {
       const treatmentSelect = document.getElementById('treatment-select');
       const treatments = window.CareCostData.getTreatments();
+      const countLabel = document.getElementById('benchmark-count-label');
+      if (countLabel) countLabel.textContent = treatments.length + ' Indian Benchmarks';
 
       treatments.forEach(t => {
         const opt = document.createElement('option');
@@ -521,8 +659,24 @@
         treatmentSelect.appendChild(opt);
       });
 
+      const customInput = document.getElementById('custom-condition-input');
+      if (customInput) {
+        customInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            applyCustomConditionInput();
+          }
+        });
+      }
+
       // Check URL parameters if passed from other pages
       const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.has('query') && urlParams.get('query').trim()) {
+        applyQueryResolution(urlParams.get('query').trim());
+        populateEstimatorFamilySelect();
+        return;
+      }
+
       if (urlParams.has('treatment')) {
         const tParam = urlParams.get('treatment');
         if (treatments.some(t => t.id === tParam)) {
@@ -576,6 +730,10 @@
     function handleTreatmentChange() {
       const select = document.getElementById('treatment-select');
       currentTreatmentId = select.value;
+      activeCustomQuery = null;
+      const customInput = document.getElementById('custom-condition-input');
+      if (customInput) customInput.value = '';
+      updateCustomConditionUI();
       recalculate();
     }
 

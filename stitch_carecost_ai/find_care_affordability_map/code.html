@@ -373,6 +373,7 @@
       // Read treatment from URL
       const params = new URLSearchParams(window.location.search);
       const tId = params.get('treatment');
+      const qParam = (params.get('query') || '').trim();
       if (tId) {
         activeTreatment = tId;
         const t = window.CareCostData.getTreatmentById(tId);
@@ -382,12 +383,25 @@
           const mapped = tId === 'lap-cholecystectomy' ? 'laparoscopic-cholecystectomy' : tId;
           if ([...jpSel.options].some(o => o.value === mapped)) jpSel.value = mapped;
         }
+      } else if (qParam) {
+        const resolved = window.CareCostData.resolveUserQuery(qParam);
+        const searchTerm = resolved.specialtyHint ? resolved.specialtyHint.split(/[&/]/)[0].trim() : qParam;
+        document.getElementById('active-treatment-label').textContent = qParam + (resolved.specialtyHint ? ' (' + searchTerm + ')' : '');
+        const searchBox = document.getElementById('search-input');
+        if (searchBox) searchBox.value = searchTerm;
+        currentSearch = searchTerm;
+        window.CareCostIncludeDirectory = true;
+        document.getElementById('clear-search').classList.remove('hidden');
       }
       const status = document.getElementById('live-status');
       populateJourneyFamilySelect();
       try {
         const result = await window.CareCostLiveData.loadForMap();
         status.textContent = result.count + ' verified directory records ready — search to include them';
+        if (qParam && window.CareCostLiveData.isServerSearchActive()) {
+          const dirRes = await window.CareCostLiveData.searchDirectory(currentSearch, 40);
+          status.textContent = dirRes.total + ' directory matches for “' + qParam + '” (showing up to ' + dirRes.results.length + ')';
+        }
       } catch (error) {
         status.textContent = 'Showing curated facilities; live directory unavailable';
         console.warn('CareCost live data:', error.message);

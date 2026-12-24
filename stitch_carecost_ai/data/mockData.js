@@ -27,6 +27,95 @@
       return list.find(t => t.id === id) || list[0];
     },
 
+    findTreatmentExact: function(id) {
+      if (!id) return null;
+      const list = this.getTreatments();
+      return list.find(t => t.id === id) || null;
+    },
+
+    // Resolve ANY free-text health problem without silently falling back to Cataract Surgery
+    resolveUserQuery: function(rawQuery) {
+      const raw = String(rawQuery || '').trim();
+      if (!raw) return { matchType: 'empty', userQuery: '', treatment: null, specialtyHint: '', isUrgent: false };
+
+      const q = raw.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+      const compact = q.replace(/[\s-]+/g, '');
+      const list = this.getTreatments();
+
+      // 1) Exact match against catalog id / shortName / name
+      let exact = list.find(t =>
+        t.id.toLowerCase() === q ||
+        t.shortName.toLowerCase() === q ||
+        t.name.toLowerCase() === q
+      );
+      if (exact) {
+        return { matchType: 'exact', userQuery: raw, treatment: exact, specialtyHint: exact.category, isUrgent: false };
+      }
+
+      // 2) Substring or strong token match against treatments
+      const tokens = q.split(' ').filter(w => w.length >= 3);
+      let partial = list.find(t =>
+        t.shortName.toLowerCase().includes(q) ||
+        t.name.toLowerCase().includes(q) ||
+        (tokens.length > 0 && tokens.every(tok => (t.name + ' ' + t.shortName + ' ' + t.category).toLowerCase().includes(tok)))
+      );
+      if (partial) {
+        return { matchType: 'exact', userQuery: raw, treatment: partial, specialtyHint: partial.category, isUrgent: false };
+      }
+
+      // 3) Symptom & condition hints (preserves exact user text; marks urgency honestly)
+      const rules = [
+        { re: /brain\s*clot|brainclot|cerebral\s*clot|stroke|hemorrhage|haemorrhage|aneurysm|paralysis|seizure|convulsion|brain\s*bleed|head\s*injury/i, suggestedId: 'mri-brain', specialty: 'Neurology & Neurosurgery', urgent: true, note: 'A brain clot / stroke can be life-threatening. Call 108 or go to the nearest emergency neuro-centre immediately. Below is only an indicative MRI Brain diagnostic benchmark — NOT full clot/stroke treatment cost.' },
+        { re: /brain|headache|migraine|tumor|tumour|neuro|nerve|vertigo|epilepsy|memory/i, suggestedId: 'mri-brain', specialty: 'Neurology & Neurosurgery', urgent: false, note: 'Full neurology treatment costs depend on diagnosis and scans. Below is only an indicative MRI Brain diagnostic benchmark for reference.' },
+        { re: /heart\s*attack|chest\s*pain|cardiac\s*arrest|heart\s*block|angina|blockage/i, suggestedId: 'coronary-angiography', specialty: 'Cardiology', urgent: true, note: 'Severe chest pain or suspected heart attack is an emergency — call 108 immediately. Below is only a diagnostic angiography benchmark.' },
+        { re: /heart|stent|cardiac|valve|bp|hypertension|ecg|echo/i, suggestedId: 'angioplasty', specialty: 'Cardiology', urgent: false, note: 'Showing the closest cardiac benchmark for reference. Confirm exact procedure pricing after cardiologist evaluation.' },
+        { re: /clot|dvt|embolism|thrombosis/i, suggestedId: null, specialty: 'Vascular Surgery / Internal Medicine', urgent: true, note: 'Blood clots can be urgent. Seek prompt medical evaluation or call 108 if you have sudden breathlessness, chest pain, or severe swelling.' },
+        { re: /kidney\s*stone|renal\s*stone|urinary\s*stone|calculus/i, suggestedId: 'kidney-stone-ursl', specialty: 'Urology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /dialysis|kidney\s*fail|renal|creatinine/i, suggestedId: 'hemodialysis', specialty: 'Nephrology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /appendix|appendicitis/i, suggestedId: 'appendectomy', specialty: 'General Surgery', urgent: true, note: 'Acute appendicitis needs urgent surgical assessment.' },
+        { re: /gall\s*bladder|gallstone|cholecyst/i, suggestedId: 'laparoscopic-cholecystectomy', specialty: 'General Surgery', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /hernia/i, suggestedId: 'hernia-repair', specialty: 'General Surgery', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /c\s*section|cesarean|caesarean|lscs/i, suggestedId: 'c-section-delivery', specialty: 'Obstetrics & Gynecology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /pregnan|delivery|maternity|labour|labor|birth/i, suggestedId: 'normal-delivery', specialty: 'Obstetrics & Gynecology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /uterus|fibroid|hysterect/i, suggestedId: 'hysterectomy', specialty: 'Obstetrics & Gynecology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /cataract|eye|vision|lens|glaucoma|retina/i, suggestedId: 'cataract-surgery', specialty: 'Ophthalmology', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /knee|acl|meniscus|ligament|joint/i, suggestedId: 'mri-knee', specialty: 'Orthopaedics', urgent: false, note: 'Showing an indicative Knee MRI diagnostic benchmark for reference.' },
+        { re: /hip|femur/i, suggestedId: 'hip-replacement', specialty: 'Orthopaedics', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /tooth|teeth|dental|cavity|root\s*canal|gum|wisdom/i, suggestedId: 'root-canal-crown', specialty: 'Dental', urgent: false, note: 'Closest match in our benchmark catalog.' },
+        { re: /cancer|chemo|oncolog|carcinoma|lymphoma|leukemia/i, suggestedId: 'chemotherapy-cycle', specialty: 'Oncology', urgent: false, note: 'Actual oncology costs vary widely by regimen and stage; showing a single chemo cycle benchmark for reference.' },
+        { re: /lung|chest\s*scan|pneumonia|asthma|copd|breath/i, suggestedId: 'ct-scan-chest', specialty: 'Pulmonology / Radiology', urgent: false, note: 'Showing an indicative Chest CT scan benchmark for reference.' },
+        { re: /dengue|malaria|typhoid|fever|infection|viral|jaundice/i, suggestedId: null, specialty: 'General Medicine / Internal Medicine', urgent: false, note: 'This condition does not have a fixed surgical package benchmark yet. Use CarePilot for estimated consultation, lab, and ward costs, or search matching hospitals.' },
+        { re: /fracture|ortho|spine|back\s*pain|bone|slip\s*disc/i, suggestedId: null, specialty: 'Orthopaedics / Spine Care', urgent: false, note: 'Exact cost depends on injury severity, imaging, and whether surgery is needed.' },
+        { re: /skin|rash|allergy|derma|eczema|psoriasis/i, suggestedId: null, specialty: 'Dermatology', urgent: false, note: 'Outpatient dermatology condition — not a fixed hospital package benchmark.' },
+        { re: /depression|anxiety|mental|psych|stress/i, suggestedId: null, specialty: 'Psychiatry / Psychology', urgent: false, note: 'Outpatient mental health condition — consult a psychiatrist/counsellor or check Tele-MANAS (14416).' }
+      ];
+
+      for (let i = 0; i < rules.length; i++) {
+        const rule = rules[i];
+        if (rule.re.test(q) || rule.re.test(compact)) {
+          const suggested = rule.suggestedId ? this.findTreatmentExact(rule.suggestedId) : null;
+          return {
+            matchType: suggested ? 'related' : 'custom',
+            userQuery: raw,
+            treatment: suggested,
+            specialtyHint: rule.specialty,
+            isUrgent: rule.urgent,
+            note: rule.note
+          };
+        }
+      }
+
+      // 4) Completely unknown custom condition — NEVER substitute Cataract Surgery!
+      return {
+        matchType: 'custom',
+        userQuery: raw,
+        treatment: null,
+        specialtyHint: 'General Medicine / Specialist Consultation',
+        isUrgent: false,
+        note: 'We do not have a verified fixed benchmark package for "' + raw + '" yet. Ask CarePilot for tailored next steps and questions to check with a hospital, or search all 30,273 Indian hospitals.'
+      };
+    },
+
     getFacilityById: function(id) {
       const list = this.getFacilities();
       return list.find(f => f.id === id) || list[0];
