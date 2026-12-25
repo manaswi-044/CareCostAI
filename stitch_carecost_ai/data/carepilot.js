@@ -1089,10 +1089,14 @@
         removeTyping();
 
         if (!response.ok) {
+          var friendlyError = payload.error;
+          if (!friendlyError && response.status === 404) {
+            friendlyError = 'CarePilot\'s Gemini backend (/api/carepilot) isn\'t running on this URL (404). Open the app on http://localhost:8080 (after running `npm start`) or your live Google Cloud Run URL — static hosts like Vercel cannot run the backend API.';
+          }
           var errMsg = {
             role: 'model',
             isError: true,
-            text: payload.error || ('CarePilot returned an error (' + response.status + '). Please try again.'),
+            text: friendlyError || ('CarePilot returned an error (' + response.status + '). Please try again.'),
             ts: Date.now()
           };
           appendMessageDOM(errMsg);
