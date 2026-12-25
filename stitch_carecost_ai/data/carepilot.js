@@ -209,7 +209,20 @@
       '}',
       '.cp-chip:hover { background: ' + COLORS.surfaceLow + '; border-color: ' + COLORS.primary + '; color: ' + COLORS.primary + '; }',
 
-      /* --- Attachment preview & button --- */
+      /* --- Attachment preview & consent banner --- */
+      '#carepilot-consent-bar {',
+      '  display: none; flex-direction: column; gap: 6px; padding: 10px 12px;',
+      '  background: #fffbeb; border-top: 1px solid #fde68a; border-bottom: 1px solid #fde68a;',
+      '  font-family: Inter, sans-serif; font-size: 11.5px; line-height: 16px; color: #78350f;',
+      '  flex-shrink: 0;',
+      '}',
+      '#carepilot-consent-bar.cp-show { display: flex; }',
+      '.cp-consent-actions { display: flex; gap: 6px; justify-content: flex-end; }',
+      '.cp-consent-btn {',
+      '  padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;',
+      '  border: 1px solid #d97706; background: #ffffff; color: #92400e;',
+      '}',
+      '.cp-consent-btn.cp-accept { background: ' + COLORS.primary + '; border-color: ' + COLORS.primary + '; color: #ffffff; }',
       '#carepilot-attach-bar {',
       '  display: none; align-items: center; gap: 6px; padding: 6px 12px 0;',
       '  background: ' + COLORS.surface + '; flex-shrink: 0;',
@@ -637,8 +650,39 @@
 
     var inputBar = el('div', { id: 'carepilot-inputbar' }, [fileInput, attachBtn, micBtn, input, sendBtn]);
 
+    var CONSENT_KEY = 'carepilot_doc_consent_v1';
+    var consentBar = el('div', { id: 'carepilot-consent-bar', role: 'alertdialog', 'aria-label': 'Medical document upload privacy notice' });
+    var consentText = el('div', {
+      textContent: 'Privacy notice: Your bill or prescription is sent to Google Gemini API only for temporary reading and is NOT stored on our server. Please crop or hide your name, phone number, or Aadhaar before uploading.'
+    });
+    var consentCancel = el('button', { className: 'cp-consent-btn', type: 'button', textContent: 'Cancel' });
+    var consentAccept = el('button', { className: 'cp-consent-btn cp-accept', type: 'button', textContent: 'I Understand & Upload' });
+    consentBar.appendChild(consentText);
+    consentBar.appendChild(el('div', { className: 'cp-consent-actions' }, [consentCancel, consentAccept]));
+
+    function requestBillUploadWithConsent() {
+      if (isBusy) return;
+      var accepted = false;
+      try { accepted = sessionStorage.getItem(CONSENT_KEY) === 'yes'; } catch (e) {}
+      if (accepted) {
+        fileInput.click();
+        return;
+      }
+      consentBar.classList.add('cp-show');
+    }
+
+    consentCancel.addEventListener('click', function () {
+      consentBar.classList.remove('cp-show');
+    });
+    consentAccept.addEventListener('click', function () {
+      try { sessionStorage.setItem(CONSENT_KEY, 'yes'); } catch (e) {}
+      consentBar.classList.remove('cp-show');
+      if (!isBusy) fileInput.click();
+    });
+
     panel.appendChild(header);
     panel.appendChild(messagesArea);
+    panel.appendChild(consentBar);
     panel.appendChild(attachBar);
     panel.appendChild(inputBar);
 
@@ -715,7 +759,7 @@
       });
       chipsWrap.appendChild(el('button', { className: 'cp-chip', type: 'button', textContent: '📎 Explain a bill / prescription' }));
       chipsWrap.lastChild.addEventListener('click', function () {
-        if (!isBusy) fileInput.click();
+        requestBillUploadWithConsent();
       });
       group.appendChild(chipsWrap);
       messagesArea.appendChild(group);
@@ -989,7 +1033,7 @@
     });
 
     attachBtn.addEventListener('click', function () {
-      if (!isBusy) fileInput.click();
+      requestBillUploadWithConsent();
     });
 
     fileInput.addEventListener('change', function () {

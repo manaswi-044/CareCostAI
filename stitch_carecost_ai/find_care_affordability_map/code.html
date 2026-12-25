@@ -1050,6 +1050,20 @@
               Est. travel (${r.transport.visits}x ${escJ(r.transport.modeLabel)}): <strong class="text-on-surface">₹${r.transport.totalTransportCost.toLocaleString('en-IN')}</strong> • Tariff not verified in directory — confirm directly with hospital.
             </div>`;
 
+        const scoreBreakdownHtml = (r.pricesVerified && r.scores)
+          ? `
+            <div class="grid grid-cols-4 gap-1 text-center pt-1">
+              <div class="rounded-md bg-surface-container-low py-1 px-1"><div class="text-[10px] text-on-surface-variant">Cost</div><div class="text-[11px] font-bold text-primary">${r.scores.affordability}</div></div>
+              <div class="rounded-md bg-surface-container-low py-1 px-1"><div class="text-[10px] text-on-surface-variant">Quality*</div><div class="text-[11px] font-bold text-on-surface">${r.scores.quality}</div></div>
+              <div class="rounded-md bg-surface-container-low py-1 px-1"><div class="text-[10px] text-on-surface-variant">Distance</div><div class="text-[11px] font-bold text-secondary">${r.scores.proximity}</div></div>
+              <div class="rounded-md bg-surface-container-low py-1 px-1"><div class="text-[10px] text-on-surface-variant">Scheme</div><div class="text-[11px] font-bold text-tertiary">${r.scores.protection}</div></div>
+            </div>`
+          : '';
+
+        const provenancePill = r.pricesVerified
+          ? '<span class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant text-[10px] font-semibold">Sample Benchmark</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] text-[10px] font-semibold">Govt Directory • Verify Tariff</span>';
+
         return `
           <div class="rounded-xl p-3 border ${isTop ? 'border-primary bg-primary/5' : 'border-surface-container bg-surface-bright'} flex flex-col gap-2">
             <div class="flex items-start justify-between gap-2">
@@ -1057,6 +1071,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap mb-0.5">
                   ${isTop ? '<span class="px-2 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">#1 Best Match</span>' : `<span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[10px] font-bold">#${idx + 1}</span>`}
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escJ(budgetLabel)}</span>
+                  ${provenancePill}
                   ${r.distanceKm !== null ? `<span class="font-caption text-caption text-on-surface-variant">${r.distanceKm} km${r.durationMin ? ' (~' + r.durationMin + ' min)' : ''}</span>` : ''}
                 </div>
                 <div class="font-label-md text-label-md font-bold text-on-surface truncate">${escJ(r.shortName || r.name)}</div>
@@ -1065,6 +1080,7 @@
               ${r.pricesVerified ? `<div class="shrink-0 text-right"><div class="font-headline-sm text-headline-sm font-extrabold text-primary leading-none">${r.overallScore}</div><div class="text-[10px] text-on-surface-variant font-semibold">FIT /100</div></div>` : ''}
             </div>
             ${costSummary}
+            ${scoreBreakdownHtml}
             <ul class="flex flex-col gap-0.5 pl-4 list-disc font-caption text-caption text-on-surface-variant">
               ${(r.whyRecommended || []).slice(0, 3).map(reason => `<li>${escJ(reason)}</li>`).join('')}
             </ul>
@@ -1101,6 +1117,15 @@
         ? `<div class="font-caption text-caption text-on-surface-variant"><strong>Matched schemes to check:</strong> ${data.eligibleSchemes.map(s => escJ(s.shortName)).join(', ')}</div>`
         : '';
 
+      const w = data.profile && data.profile.rankingWeights;
+      const weightsNote = (data.dataMode === 'curated_ranked' && w)
+        ? `<div class="p-2.5 rounded-lg bg-surface-container-low font-caption text-caption text-on-surface-variant">
+            <strong>How FIT /100 is calculated (${escJ(data.profile.financialTier)} profile):</strong>
+            Cost ${Math.round(w.affordability * 100)}% • Quality* ${Math.round(w.quality * 100)}% • Distance ${Math.round(w.proximity * 100)}% • Scheme/Cashless ${Math.round(w.protection * 100)}%.
+            <em>*Quality reflects sample star ratings &amp; JCI/NABH accreditation — not clinical outcome statistics.</em>
+          </div>`
+        : '';
+
       resultsEl.innerHTML = `
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="font-label-sm text-label-sm text-on-surface font-bold">
@@ -1115,6 +1140,7 @@
             </button>
           </div>
         </div>
+        ${weightsNote}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">${cardsHtml}</div>
         ${timelineHtml}
         ${schemesHtml}
