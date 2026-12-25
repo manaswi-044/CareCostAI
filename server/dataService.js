@@ -295,9 +295,23 @@ function getStats() {
   };
 }
 
+const PROVENANCE_TYPES = {
+  official_cap: 'Official statutory ceiling price (e.g., NPPA DPCO 2013 — excludes GST)',
+  official_scheme_ref: 'Government scheme reimbursement rate (CGHS / PM-JAY / Aarogyasri) — NOT private cash price',
+  hospital_quoted: 'Written or verified phone quote collected directly from hospital with date',
+  user_bill_anonymized: 'Consented, identity-removed patient bill showing real paid amount',
+  sample_benchmark: 'Curated sample benchmark range — indicative only until hospital quote is verified',
+  not_available: 'Directory listing only — price not available (never AI-guessed)'
+};
+
 function getMeta() {
   return {
     stats: getStats(),
+    provenanceTypes: PROVENANCE_TYPES,
+    focusScope: {
+      primaryPilotCity: 'Hyderabad',
+      note: 'Deepest benchmark focus is Hyderabad while national search covers 30,273 directory hospitals across 36 states/UTs with prices marked not available.'
+    },
     treatments: treatments.map(function (t) {
       return {
         id: t.id,

@@ -1,0 +1,4 @@
+facilityId,facilityName,city,treatmentId,priceType,minInr,typicalInr,maxInr,roomType,includesNote,sourceName,sourceUrl,verifiedDate,verifiedBy
+# EXAMPLE ROW (delete the # and replace ONLY with a real checked quote or official notification — never guess!):
+# lvpei-banjara,L V Prasad Eye Institute (LVPEI),Hyderabad,cataract-surgery,hospital_quoted,14000,18000,24000,daycare,Written desk quote: monofocal foldable IOL + daycare OT; excludes post-op drops,LVPEI Billing Desk,,2026-12-26,team-member-name
+# osmania-general,Osmania General Hospital,Hyderabad,cataract-surgery,official_scheme_ref,0,0,18000,general,Scheme reimbursement rate (NOT private cash price),Telangana Aarogyasri,https://aarogyasri.telangana.gov.in/,2026-12-26,team-member-name
