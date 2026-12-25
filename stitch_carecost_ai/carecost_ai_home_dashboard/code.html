@@ -119,11 +119,78 @@
 </button>
 </div>
 </div>
+<div class="w-full flex flex-col gap-space-xs">
+  <div class="flex items-center justify-between">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">
+      Everything You Can Do Here
+    </h2>
+    <span class="font-caption text-caption text-primary font-semibold">Tap any card</span>
+  </div>
+  <p class="font-caption text-caption text-on-surface-variant">
+    New here? Start with any tool below — no medical or insurance jargon needed.
+  </p>
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-space-xs mt-1">
+    <a href="../cost_estimator_benchmark/code.html" class="bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-white/80">
+      <div class="w-9 h-9 rounded-lg bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+        <span class="material-symbols-outlined text-[20px]">calculate</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">1. Estimate Treatment Cost</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">See price ranges for 18 procedures or type any condition.</div>
+      </div>
+    </a>
+    <a href="../find_care_affordability_map/code.html#journey-planner" class="bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-white/80">
+      <div class="w-9 h-9 rounded-lg bg-secondary-fixed flex items-center justify-center text-secondary shrink-0">
+        <span class="material-symbols-outlined text-[20px]">route</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">2. Best Hospital + Travel</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">Find the best affordable hospital including bus/auto/cab fares.</div>
+      </div>
+    </a>
+    <a href="../out_of_pocket_cost_breakdown/code.html" class="bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-white/80">
+      <div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+        <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">3. What Will I Actually Pay?</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">Adjust room type, insurance &amp; co-pay to see your final bill.</div>
+      </div>
+    </a>
+    <a href="../government_schemes_eligibility/code.html" class="bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-white/80">
+      <div class="w-9 h-9 rounded-lg bg-tertiary-fixed flex items-center justify-center text-tertiary shrink-0">
+        <span class="material-symbols-outlined text-[20px]">health_and_safety</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">4. Free Govt Support</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">Check 13 schemes like PM-JAY, Aarogyasri &amp; Jan Aushadhi.</div>
+      </div>
+    </a>
+    <button type="button" onclick="window.CarePilot && window.CarePilot.open()" class="text-left bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-primary/20">
+      <div class="w-9 h-9 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]">smart_toy</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">5. Ask AI or Upload Bill</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">Chat with CarePilot or upload a bill / prescription photo.</div>
+      </div>
+    </button>
+    <a href="../saved_and_family/code.html" class="bg-white/85 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col gap-2 active:scale-[0.98] transition-all hover:shadow-md border border-white/80">
+      <div class="w-9 h-9 rounded-lg bg-secondary-container/70 flex items-center justify-center text-secondary shrink-0">
+        <span class="material-symbols-outlined text-[20px]">family_restroom</span>
+      </div>
+      <div>
+        <div class="font-label-md text-label-md text-on-surface font-bold leading-tight">6. Family &amp; Saved Plans</div>
+        <div class="font-caption text-caption text-on-surface-variant mt-0.5">Track family profiles, saved estimates &amp; yearly spend.</div>
+      </div>
+    </a>
+  </div>
+</div>
 <div class="w-full bg-white/75 backdrop-blur-md rounded-2xl p-space-md shadow-md flex flex-col gap-space-md border border-white/70">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-2">
 <span class="w-2.5 h-2.5 rounded-full bg-secondary animate-pulse"></span>
-<span id="home-active-badge" class="font-label-sm text-label-sm uppercase tracking-wide text-secondary font-bold">Active Estimate</span>
+<span id="home-active-badge" class="font-label-sm text-label-sm uppercase tracking-wide text-secondary font-bold">Sample Estimate</span>
 </div>
 <div id="home-active-location" class="flex items-center gap-1 text-on-surface-variant font-caption text-caption">
 <span class="material-symbols-outlined text-[15px]">location_on</span>
@@ -135,7 +202,7 @@
         Cataract Surgery
       </h2>
 <p id="home-active-subtitle" class="font-body-md text-body-md text-on-surface-variant">
-        Phacoemulsification with Foldable Monofocal IOL
+        Eye lens replacement (standard foldable lens)
       </p>
 </div>
 <div class="bg-primary/5 backdrop-blur-sm rounded-lg p-space-sm flex flex-col gap-space-xs border border-primary/10">
@@ -164,7 +231,7 @@
 </div>
 <div class="bg-primary-fixed/20 backdrop-blur-sm rounded-lg p-space-sm flex items-center justify-between border border-primary/15">
 <div class="flex flex-col">
-<span class="font-caption text-caption text-on-surface-variant font-medium">Your Out-Of-Pocket (OOP)</span>
+<span class="font-caption text-caption text-on-surface-variant font-medium">What You Might Actually Pay</span>
 <span id="home-active-oop" class="font-headline-md text-headline-md text-primary font-bold">₹6,000 – ₹14,000</span>
 </div>
 <div class="flex flex-col items-end">
@@ -172,17 +239,17 @@
 <span class="material-symbols-outlined text-[13px]">trending_down</span>
           Saves ~₹24k
         </span>
-<span class="font-caption text-caption text-on-surface-variant mt-1">Tier-2 NABH package</span>
+<span class="font-caption text-caption text-on-surface-variant mt-1">Standard private hospital</span>
 </div>
 </div>
 <div class="grid grid-cols-2 gap-space-xs pt-1">
 <button onclick="window.location.href='../out_of_pocket_cost_breakdown/code.html'" class="h-10 rounded-lg bg-surface-container-highest/80 hover:bg-surface-container-highest text-primary font-label-md text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform cursor-pointer border border-primary/10">
 <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-        Breakdown
+        See Full Bill
       </button>
 <button onclick="window.location.href='../find_care_affordability_map/code.html'" class="h-10 rounded-lg bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center gap-1 active:scale-95 transition-transform shadow-sm cursor-pointer">
-<span class="material-symbols-outlined text-[16px]">domain</span>
-        Compare 4 Labs
+<span class="material-symbols-outlined text-[16px]">local_hospital</span>
+        Find Hospitals
       </button>
 </div>
 </div>
@@ -250,8 +317,8 @@
 <span class="material-symbols-outlined text-[22px]">tune</span>
 </div>
 <div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface font-bold leading-tight">What-If OOP Simulator</span>
-<span class="font-caption text-caption text-on-surface-variant mt-1">Simulate ward upgrades &amp; cashless limits.</span>
+<span class="font-label-md text-label-md text-on-surface font-bold leading-tight">What Will I Actually Pay?</span>
+<span class="font-caption text-caption text-on-surface-variant mt-1">Test room choice, insurance &amp; co-pay live.</span>
 </div>
 </div>
 <div onclick="window.location.href='../government_schemes_eligibility/code.html'" class="bg-white/75 backdrop-blur-md rounded-xl p-space-sm shadow-sm flex flex-col justify-between gap-space-sm active:scale-[0.98] transition-all cursor-pointer hover:shadow-md border border-white/70">
@@ -288,9 +355,9 @@
 <span class="material-symbols-outlined text-secondary text-[24px]">security</span>
 </div>
 <div class="flex flex-col min-w-0">
-<span class="font-label-sm text-label-sm text-on-surface font-bold">100% Private &amp; NDHM Compliant</span>
+<span class="font-label-sm text-label-sm text-on-surface font-bold">Privacy-First &amp; Honest Estimates</span>
 <p class="font-caption text-caption text-on-surface-variant leading-snug mt-0.5">
-        Benchmarked against standard CGHS packages and verified Indian municipal clinical rates.
+        Sample Indian benchmarks are clearly separated from 30,273 unverified government directory listings. Family data stays in your browser.
       </p>
 </div>
 </div>

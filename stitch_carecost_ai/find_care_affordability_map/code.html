@@ -535,7 +535,7 @@
 
         const costData = activeTreatment && f.procedureCosts ? f.procedureCosts[activeTreatment] : null;
         const priceLine = costData
-          ? `<div style="font-weight:700;color:#006947;margin-top:3px;">Est. OOP: ₹${costData.oopEstimated.toLocaleString('en-IN')}</div>`
+          ? `<div style="font-weight:700;color:#006947;margin-top:3px;">Est. You Pay: ₹${costData.oopEstimated.toLocaleString('en-IN')}</div>`
           : (f.pricingTier === 'directory'
               ? '<div style="font-size:11px;color:#3f4850;margin-top:3px;">Directory listing — verify prices</div>'
               : '');
@@ -1033,7 +1033,7 @@
           ? `
             <div class="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-surface-container-low text-center">
               <div>
-                <div class="font-caption text-caption text-on-surface-variant">Treatment OOP</div>
+                <div class="font-caption text-caption text-on-surface-variant">Treatment (You Pay)</div>
                 <div class="font-label-md text-label-md font-bold text-on-surface">₹${r.estimatedTreatmentOOP.toLocaleString('en-IN')}</div>
               </div>
               <div>

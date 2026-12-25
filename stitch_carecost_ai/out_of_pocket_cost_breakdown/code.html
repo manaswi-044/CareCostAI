@@ -59,7 +59,7 @@
       </div>
       <h1 class="font-headline-lg-mobile text-on-surface tracking-tight font-bold">What Will I Actually Pay?</h1>
       <p class="font-body-md text-body-md text-on-surface-variant">
-        Personalized Out-of-Pocket (OOP) analysis for <strong id="procedure-title" class="text-on-surface">Cataract Surgery</strong>
+        See how much government schemes and insurance cover — and the exact amount left for you to pay on <strong id="procedure-title" class="text-on-surface">Cataract Surgery</strong>
       </p>
     </div>
 
@@ -81,7 +81,7 @@
             <option value="govt">Government Hospital (Free / Subsidized)</option>
             <option value="trust">Trust / Charitable Hospital</option>
             <option value="privateTier2" selected>NABH Private Hospital (Recommended)</option>
-            <option value="privateTier1">Super-Specialty / JCI Quaternary</option>
+            <option value="privateTier1">Premium Super-Specialty Hospital</option>
           </select>
         </div>
       </div>
@@ -187,7 +187,7 @@
     <div class="bg-surface-container-lowest rounded-xl p-4 shadow-sm border border-surface-container mb-4 flex flex-col gap-3">
       <div class="flex items-center gap-2">
         <span class="material-symbols-outlined text-primary text-[22px]">donut_large</span>
-        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">OOP Composition</h3>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold">What Makes Up Your Share</h3>
       </div>
       <div class="flex flex-col gap-2" id="oop-composition-container">
         <!-- Rendered dynamically -->
@@ -200,9 +200,9 @@
         <div>
           <h3 class="font-headline-sm text-headline-sm text-on-surface font-bold flex items-center gap-1.5">
             <span class="material-symbols-outlined text-primary text-[22px]">tune</span>
-            What-If Simulator
+            What Will I Actually Pay? (Calculator)
           </h3>
-          <p class="font-caption text-caption text-on-surface-variant">Adjust parameters to see how OOP changes in real time</p>
+          <p class="font-caption text-caption text-on-surface-variant">Move the sliders below to see how your share of the bill changes live</p>
         </div>
         <span class="font-caption text-caption text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full">Prototype / Sample</span>
       </div>
@@ -255,7 +255,7 @@
       <!-- Live OOP Result from Simulator -->
       <div class="p-4 rounded-xl bg-surface-container-low border border-surface-container flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Simulated OOP Result</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-bold">Estimated Amount You Pay</span>
           <span id="sim-change-pill" class="font-caption text-caption text-on-surface-variant"></span>
         </div>
         <div class="flex items-end gap-2">
@@ -282,7 +282,7 @@
           </div>
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-tertiary shrink-0"></span>
-            <span class="font-caption text-caption text-on-surface-variant flex-1">Patient OOP</span>
+            <span class="font-caption text-caption text-on-surface-variant flex-1">Your Share</span>
             <span id="sim-patient" class="font-label-sm text-label-sm text-primary font-bold">₹7,500</span>
           </div>
         </div>
