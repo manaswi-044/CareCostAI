@@ -1,100 +1,76 @@
-# CareCostAI + CarePilot — Slide Deck Outline (8–10 Slides)
+# CareCostAI + CarePilot — Slide Deck Outline (8 Slides, Judge-Focused)
 
-Use this outline directly for your **Gemini 4 Sprints** application slides (Google Slides / Canva / PowerPoint).
+Designed around **one clear story** (*a Telugu-speaking family in Hyderabad planning cataract surgery on a tight budget*) and verified live repo capabilities.
 
 ---
 
 ### Slide 1: Title
 - **Title:** CareCostAI + CarePilot
-- **Subtitle:** Know Your Healthcare Costs Before You Pay — Grounded AI Care Navigation for India
-- **Tagline:** Health & Open Innovation / AI for India • Built with Google Gemini API & Google Cloud Run
-- **Footer:** Live Cloud Run URL: `https://<your-cloud-run-url>` | Team name & city
+- **Subtitle:** Full-Journey Healthcare Cost & Navigation for India — Treatment, Travel & What You Actually Pay
+- **Tagline:** Health • Open Innovation / AI for India • Built with Google Gemini API & Google Cloud Run
+- **Footer:** Live Cloud Run URL: `https://<your-cloud-run-url>` | GitHub: `manaswi-044/CareCostAI`
 
 ---
 
-### Slide 2: The Problem
-- **Headline:** Medical bills in India catch families off guard.
-- **3 Crisp Points:**
-  1. Hidden out-of-pocket gaps: **non-payable consumables**, **co-pays**, and **room-rent cap proportionate deductions**.
-  2. Fragmented public support: families miss **PM-JAY (₹5L)**, **Aarogyasri (₹10L)**, **CGHS**, **ESIC**, and **Jan Aushadhi (50–90% generic savings)**.
-  3. Language & information friction when comparing hospitals under stress.
+### Slide 2: The Real Problem & Our Target User
+- **Target User (Pilot Focus):** Low- to middle-income families in **Hyderabad** planning common procedures (starting with **cataract surgery for a 72-year-old parent**).
+- **Why Families Get Surprised:**
+  1. Hidden gaps: **non-payable consumables**, **co-pays**, and **room-rent cap proportionate deductions**.
+  2. Multi-visit **round-trip transport costs** left out of hospital estimates.
+  3. Missed support across **13 govt schemes** (PM-JAY, Aarogyasri, CGHS, ESIC) & **Jan Aushadhi** generic savings.
 
 ---
 
-### Slide 3: Our Solution
-- **Headline:** One transparent platform + **CarePilot**, a grounded Gemini agent.
-- **Left:** Existing 6-screen responsive UI (Home, Cost Estimator, Find Care Map, Govt Schemes, OOP Simulator, Saved & Family).
-- **Right:** Floating **CarePilot** chat accessible on every page — understands treatment, city, budget, age, income, insurance, and language (**EN | తె | हि**).
-- **Visual:** Screenshot of Home Dashboard + open CarePilot panel.
+### Slide 3: Why Not Just the Official Ayushman App?
+| Capability | Official Scheme Apps | **CareCostAI + CarePilot** |
+|---|---|---|
+| Hospital list & scheme cap | Yes | Yes (**30,273** directory hospitals + **19** curated metro benchmarks) |
+| Treatment + **round-trip transport** total | No | **Yes** (`bus/auto/cab/ambulance` + live **OSRM** road routes) |
+| Room-rent penalty & consumables calculator | No | **Yes** (plain-English **"What Will I Actually Pay?"**) |
+| Bill/prescription photo reading + generics | No | **Yes** (DPDP consent gate + **NPPA/PMBJP** lookup) |
+| English / Telugu / Hindi guided AI chat | No | **Yes** (grounded Gemini tool calling) |
 
 ---
 
-### Slide 4: How CarePilot Works (Gemini Tool Calling)
-- **Headline:** Grounded AI — never guesses prices or empanelment.
-- **Flow Diagram:**
-  `User Prompt / Context / Language` → `POST /api/carepilot (Cloud Run)` → `Gemini 3.5 Flash-Lite` ⇄ **6 Server-Side Tools**:
-  - `search_treatments` (cost tiers, CGHS, PM-JAY, Aarogyasri)
-  - `search_facilities` (curated Hyderabad benchmarks + **30,273** Indian hospitals)
-  - `estimate_out_of_pocket` (tier, room cap penalty, consumables, co-pay)
-  - `check_scheme_eligibility` (PM-JAY 70+, Aarogyasri, CGHS, ESIC, Jan Aushadhi)
-  - `compare_facilities` (side-by-side, flags unavailable specialties)
-  - `plan_treatment_journey` (best + affordable + nearest hospital score + round-trip transport cost + full care timeline)
-- **Trust Badge:** Clear separation between `pricesVerified: true` (curated benchmarks) and `pricesVerified: false` (national directory listings).
+### Slide 4: How CarePilot Works (7 Grounded Gemini Tools)
+`User Prompt / Language / Page Context` → `POST /api/carepilot (Cloud Run)` → `Gemini API` ⇄ **7 Deterministic Tools**:
+1. `search_treatments` (**18** procedures & diagnostics)
+2. `search_facilities` (**19** curated metro + **30,273** national directory)
+3. `estimate_out_of_pocket` (tier, room cap, consumables, co-pay)
+4. `check_scheme_eligibility` (**13** schemes, SECC 2011 indicative notice)
+5. `compare_facilities` (never fakes unavailable specialties)
+6. `plan_treatment_journey` (transparent **FIT /100** score + **OSRM** road travel + timeline)
+7. `lookup_official_caps_and_generics` (**2** NPPA cap groups + **31** Jan Aushadhi sample refs)
 
 ---
 
-### Slide 5: Multimodal Bill & Prescription Explainer
-- **Headline:** Upload a hospital estimate or prescription → understand it in seconds.
-- **What Gemini Reads:** Visible line items from `JPG`, `PNG`, `WebP`, or `PDF` uploads via `POST /api/carepilot/analyze-doc`.
-- **What Families Get:**
-  - Grouped cost breakdown (procedure, room, diagnostics, medicines, consumables)
-  - Likely non-payable consumables flagged early
-  - Smart billing-desk / TPA questions before paying
-  - Generic **Jan Aushadhi** alternatives to discuss with a doctor/pharmacist *(no diagnosis or dosage changes)*
+### Slide 5: Trust, Provenance & Privacy Guardrails
+- **Honest Data Provenance:** `official_cap` (NPPA excl. GST) • `official_scheme_ref` *(NOT private cash price)* • `hospital_quoted` • `user_bill_anonymized` • `sample_benchmark` • `not_available` (never AI-guessed).
+- **Human-in-the-Loop Importer:** `verifiedQuotes.csv` → `node server/import-quotes.js` (dry run) → `--approve` writes `verifiedQuotes.json`.
+- **DPDP-Ready Upload Consent Gate:** Explicit notice before any bill/prescription is sent to Gemini (temporary only, never stored on server).
+- **Medical Safety:** Emergency **`108` override** + custom-query honesty (`brainclot` → Neurology + `108`, never substitutes Cataract Surgery).
 
 ---
 
-### Slide 6: Real Data & Interactive Affordability Map
-- **Headline:** From local cost benchmarks to all-India hospital discovery.
-- **Key Numbers (from actual repo):**
-  - **30,273** hospitals indexed across **36 states/UTs** (server-side in-memory search — no 17.4 MB download on mobile)
-  - **7** benchmarked procedures & **8** curated Hyderabad facilities
-  - **5** government schemes & **5** insurer rules
-- **Visual:** Screenshot of **Find Care** live **Leaflet + OpenStreetMap** map with color-coded `Govt / Trust / Private / Directory` pins & OpenStreetMap nearby refresh.
+### Slide 6: Live Demo Story (Hyderabad Cataract Journey)
+1. Toggle **`తె` (Telugu)** on Home Dashboard (also note the clear 6-card **"Everything You Can Do Here"** hub).
+2. CarePilot: *"Plan my cataract journey in Hyderabad under ₹5,000 by auto"* → shows tool badges, **Treatment + 4 auto round trips**, and transparent **FIT /100** breakdown (`Cost`, `Quality*`, `Distance`, `Scheme`).
+3. Upload **1 anonymized hospital bill / prescription** via **📎** → consent gate → non-payable consumables + **Jan Aushadhi** eye-drop note.
+4. Bonus safety check: type **`brainclot`** → exact query banner, **`108` alert**, no fake cataract price!
 
 ---
 
-### Slide 7: Architecture & Google Cloud Run Deployment
-- **Headline:** Fast, secure, single-container deployment on Cloud Run.
-- **Diagram:**
-  `Mobile/Desktop Browser` → **Google Cloud Run (`node:20-alpine`, port 8080)** →
-  - Static frontend (`stitch_carecost_ai/`)
-  - Express REST API (`/api/health`, `/api/hospitals/search`, `/api/estimate`, `/api/eligibility`, `/api/compare`)
-  - **Gemini API** (`@google/genai`, key isolated on server / Secret Manager)
-- **Safety:** Rate limiting, strict upload limits, XSS-safe DOM rendering, `108` emergency guidance.
+### Slide 7: Architecture & Resilience (Google Cloud Run)
+- **Single-container Cloud Run service (`node:20-alpine`, port 8080):** Express serves static UI + **13 REST APIs** (`GEMINI_API_KEY` strictly server-side / Secret Manager, `25 req/min/IP` rate limit).
+- **Zero-crash fallbacks:**
+  - **5-model Gemini retry chain** + **deterministic non-AI calculator fallback** if all Gemini models fail/hit quota
+  - **OSRM live road routing → Haversine** straight-line fallback (`2.5s` timeout)
+  - **Leaflet/OSM map** (171 invalid overseas directory coords filtered)
 
 ---
 
-### Slide 8: Live Demo Flow (for Judges)
-1. **Home → Language toggle (`తె` / `हि` / `EN`)** → multilingual CarePilot response.
-2. **CarePilot:** *"Cataract surgery under ₹15,000 in Hyderabad"* → tool badges (`Treatments`, `Facilities`, `Cost Estimate`) + clickable **Open Estimator** link.
-3. **CarePilot:** *"Do I qualify for PM-JAY? Age 68, income ₹2 lakh"* → scheme matching + official portal link.
-4. **CarePilot:** *"Find hospitals in Pune"* → real directory results + honest unverified-tariff note.
-5. **Estimator → Explain with CarePilot** button → contextual explanation + room-rent penalty insight.
-6. **Upload a sample hospital bill / prescription** → multimodal breakdown.
-
----
-
-### Slide 9: Impact & Responsible AI
-- **Impact:** Reduces surprise medical bills, surfaces free/subsidized govt care, improves health-finance literacy in English, Telugu, and Hindi.
-- **Responsible AI Guardrails:**
-  - Zero fabricated hospital tariffs or diagnoses
-  - Explicit benchmark/directory disclaimers on every screen & response
-  - Emergency safety fallback (`108`)
-  - Privacy-first local family profile storage (`localStorage`) + server-side API key protection
-
----
-
-### Slide 10: Roadmap & Closing
-- **Next Steps:** Live PM-JAY/state empanelment APIs • Voice input/output • Cloud Auth + Firestore family sync • Automated Gemini tool-eval suite
-- **Call to Action:** Try the live Cloud Run prototype + inspect the code on GitHub (`https://github.com/manaswi-044/CareCostAI`).
+### Slide 8: Honest Roadmap (Hyderabad First)
+1. Collect & `--approve` real written/phone quotes for **Hyderabad (5 planned procedures × 20 hospitals)**.
+2. Run & publish evaluation results on **5–10 real users + anonymized bills** (including errors).
+3. Add regional voice input/output & optional Auth/Firestore sync before expanding to the next city.
+- **Try Live:** `https://<your-cloud-run-url>` | **Code:** `https://github.com/manaswi-044/CareCostAI`
