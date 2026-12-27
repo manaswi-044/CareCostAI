@@ -11,6 +11,72 @@ const governmentSchemes = require(path.join(DATA_DIR, 'governmentSchemes.js'));
 const insuranceRules = require(path.join(DATA_DIR, 'insurance.js'));
 const officialTariffs = require(path.join(DATA_DIR, 'officialTariffs.js'));
 
+// Load optional human-reviewed verifiedQuotes.json (created via: node server/import-quotes.js --approve)
+let verifiedQuoteMap = new Map();
+let verifiedSchemeRefMap = new Map();
+let verifiedQuotesCount = 0;
+
+(function loadVerifiedQuotes() {
+  const quotesPath = path.join(DATA_DIR, 'verifiedQuotes.json');
+  if (!fs.existsSync(quotesPath)) return;
+  try {
+    const payload = JSON.parse(fs.readFileSync(quotesPath, 'utf8'));
+    const records = Array.isArray(payload.records) ? payload.records : [];
+    for (let i = 0; i < records.length; i++) {
+      const q = records[i];
+      if (!q || !q.facilityId || !q.treatmentId) continue;
+      const key = q.facilityId + '::' + q.treatmentId;
+      if (q.priceType === 'official_scheme_ref' || q.isSchemeReimbursementOnly) {
+        // Keep scheme reimbursement rates separate — NEVER overwrite private cash quotes
+        verifiedSchemeRefMap.set(key, q);
+      } else if (q.priceType === 'hospital_quoted' || q.priceType === 'user_bill_anonymized' || q.priceType === 'official_cap') {
+        verifiedQuoteMap.set(key, q);
+      }
+      verifiedQuotesCount += 1;
+    }
+  } catch (err) {
+    console.warn('[dataService] Failed to load verifiedQuotes.json:', err.message);
+  }
+})();
+
+function getEffectiveProcedureCost(facility, treatmentId, costKey) {
+  const normId = treatmentId || costKey;
+  const quote = (facility && normId) ? (verifiedQuoteMap.get(facility.id + '::' + normId) || verifiedQuoteMap.get(facility.id + '::' + costKey)) : null;
+  const schemeRef = (facility && normId) ? (verifiedSchemeRefMap.get(facility.id + '::' + normId) || verifiedSchemeRefMap.get(facility.id + '::' + costKey)) : null;
+  const sample = (facility && facility.procedureCosts && costKey) ? facility.procedureCosts[costKey] : null;
+
+  if (quote) {
+    return {
+      min: quote.minInr,
+      typical: quote.typicalInr,
+      max: quote.maxInr,
+      oopEstimated: sample && typeof sample.oopEstimated === 'number' ? sample.oopEstimated : quote.typicalInr,
+      packageNote: quote.includesNote || (sample && sample.packageNote) || '',
+      priceType: quote.priceType,
+      sourceName: quote.sourceName,
+      sourceUrl: quote.sourceUrl || '',
+      verifiedDate: quote.verifiedDate,
+      isQuoteVerified: true,
+      officialSchemeRef: schemeRef || null
+    };
+  }
+
+  if (!sample) return null;
+  return {
+    min: sample.min,
+    typical: sample.typical,
+    max: sample.max,
+    oopEstimated: sample.oopEstimated,
+    packageNote: sample.packageNote,
+    priceType: 'sample_benchmark',
+    sourceName: 'CareCost curated sample benchmark',
+    sourceUrl: '',
+    verifiedDate: null,
+    isQuoteVerified: false,
+    officialSchemeRef: schemeRef || null
+  };
+}
+
 // Load optional dropped-in full official PMBJP (Jan Aushadhi) catalog CSV/JSON if present
 let janAushadhiCatalog = [];
 let janAushadhiMode = 'verified_sample';
@@ -291,7 +357,8 @@ function getStats() {
     insuranceProviders: insuranceRules.providers.length,
     nppaCapGroups: Object.keys(officialTariffs.nppaCaps).length,
     janAushadhiItems: janAushadhiCatalog.length,
-    janAushadhiMode: janAushadhiMode
+    janAushadhiMode: janAushadhiMode,
+    verifiedQuotesCount: verifiedQuotesCount
   };
 }
 
@@ -506,7 +573,8 @@ function searchFacilities(criteria) {
   }
 
   const curatedResults = curated.slice(0, limit).map(function (f) {
-    const proc = costKey && f.procedureCosts ? f.procedureCosts[costKey] : null;
+    const proc = costKey ? getEffectiveProcedureCost(f, treatmentId, costKey) : null;
+    const isQuote = Boolean(proc && proc.isQuoteVerified);
     return {
       id: f.id,
       name: f.name,
@@ -524,8 +592,14 @@ function searchFacilities(criteria) {
       govtSchemes: f.govtSchemes,
       tpas: f.tpas,
       specialties: f.specialties,
-      source: 'CareCost curated benchmark (sample Hyderabad dataset)',
+      source: isQuote
+        ? (proc.sourceName + ' (' + proc.priceType + ', verified ' + proc.verifiedDate + ')')
+        : 'CareCost curated benchmark (sample data)',
+      priceType: proc ? proc.priceType : 'sample_benchmark',
+      verifiedDate: proc ? proc.verifiedDate : null,
       pricesVerified: true,
+      isQuoteVerified: isQuote,
+      officialSchemeRef: proc ? proc.officialSchemeRef : null,
       procedureEstimate: proc
         ? {
             treatmentId: treatmentId,
@@ -533,7 +607,10 @@ function searchFacilities(criteria) {
             typical: proc.typical,
             max: proc.max,
             oopEstimated: proc.oopEstimated,
-            packageNote: proc.packageNote
+            packageNote: proc.packageNote,
+            priceType: proc.priceType,
+            sourceName: proc.sourceName,
+            verifiedDate: proc.verifiedDate
           }
         : null
     };
@@ -1187,7 +1264,7 @@ function planTreatmentJourney(params) {
   }
 
   const scoredCurated = curatedCandidates.map(function (f) {
-    const proc = f.procedureCosts[costKey];
+    const proc = getEffectiveProcedureCost(f, treatment.id, costKey);
     const distKm = hasCoords ? haversineKm(userLat, userLng, f.lat, f.lng) : f.distanceKm;
     const transport = estimateTransportCost(distKm, modeId, visits, isInpatient, transportOpts);
 
@@ -1300,6 +1377,11 @@ function planTreatmentJourney(params) {
       lng: item.facility.lng,
       distanceKm: item.distKm,
       pricesVerified: true,
+      isQuoteVerified: Boolean(item.proc.isQuoteVerified),
+      priceType: item.proc.priceType,
+      sourceName: item.proc.sourceName,
+      verifiedDate: item.proc.verifiedDate,
+      officialSchemeRef: item.proc.officialSchemeRef || null,
       overallScore: overallScore,
       scores: {
         affordability: affordabilityScore,
