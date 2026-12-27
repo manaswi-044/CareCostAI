@@ -574,16 +574,156 @@ async function analyzeMedicalDocument(options) {
     usedTools: ['analyze_document'],
     actions: [
       { label: 'Compare Costs in Estimator', href: '../cost_estimator_benchmark/code.html', icon: 'calculate' },
-      { label: 'OOP Simulator', href: '../out_of_pocket_cost_breakdown/code.html', icon: 'receipt_long' },
+      { label: 'What Will I Actually Pay?', href: '../out_of_pocket_cost_breakdown/code.html', icon: 'receipt_long' },
       { label: 'Check Govt Schemes', href: '../government_schemes_eligibility/code.html', icon: 'health_and_safety' }
     ],
     disclaimer: 'Indicative AI reading only. Confirm actual charges, medicines, and coverage with the hospital, pharmacist, or insurer.'
   };
 }
 
+// Non-AI deterministic fallback used ONLY when all Gemini models fail / hit quota.
+// Never pretends to be AI — clearly labels output as direct calculator results.
+function buildDeterministicFallback(message, context) {
+  const q = String(message || '').trim();
+  const ql = q.toLowerCase();
+  const usedTools = [];
+  const actions = [];
+  const lines = [
+    '**AI summary is temporarily busy — showing direct CareCostAI calculator results.**'
+  ];
+
+  // 1) Emergency safety check first
+  if (/brain\s*clot|brainclot|stroke|heart\s*attack|chest\s*pain|severe\s*bleed|unconscious|can'?t\s*breathe/i.test(ql)) {
+    lines.push('');
+    lines.push('**URGENT:** If this is happening right now, call **108** or rush to the nearest emergency hospital immediately.');
+  }
+
+  // 2) Try treatment match (handles both short keywords and full sentences)
+  let matchedTreatments = dataService.searchTreatments(q);
+  if (matchedTreatments.length === 0) {
+    const keywordMap = [
+      [/cataract|phaco|eye lens/i, 'cataract-surgery'],
+      [/knee replacement|tkr/i, 'knee-replacement'],
+      [/knee mri|mri knee/i, 'mri-knee'],
+      [/brain mri|mri brain|brain\s*clot|brainclot|stroke/i, 'mri-brain'],
+      [/c-?\s*section|cesarean|caesarean|lscs/i, 'c-section-delivery'],
+      [/normal delivery|delivery|maternity|pregnancy/i, 'normal-delivery'],
+      [/dialysis|hemodialysis/i, 'hemodialysis'],
+      [/angioplasty|stent|ptca/i, 'angioplasty'],
+      [/angiography|cag/i, 'coronary-angiography'],
+      [/gall\s*bladder|cholecystectomy/i, 'laparoscopic-cholecystectomy'],
+      [/appendix|appendicitis/i, 'appendectomy'],
+      [/hernia/i, 'hernia-repair'],
+      [/kidney stone|ursl|rirs/i, 'kidney-stone-ursl'],
+      [/ct\s*scan|hrct/i, 'ct-scan-chest'],
+      [/hip replacement|hip/i, 'hip-replacement'],
+      [/root canal|rct|dental|tooth/i, 'root-canal-crown'],
+      [/hysterectomy|uterus/i, 'hysterectomy'],
+      [/chemo|chemotherapy|cancer/i, 'chemotherapy-cycle']
+    ];
+    for (let i = 0; i < keywordMap.length; i++) {
+      if (keywordMap[i][0].test(ql)) {
+        const hit = dataService.getTreatmentById(keywordMap[i][1]);
+        if (hit) { matchedTreatments = [hit]; break; }
+      }
+    }
+  }
+  const ctxTreatment = context && context.treatmentId ? dataService.getTreatmentById(context.treatmentId) : null;
+  const treatment = matchedTreatments[0] || ctxTreatment || null;
+
+  if (matchedTreatments.length > 0) usedTools.push('search_treatments');
+
+  // 3) Scheme check intent
+  if (/pm-?jay|ayushman|aarogyasri|cghs|esic|scheme|eligib|ration|bpl|income/i.test(ql)) {
+    const ageMatch = ql.match(/(?:age\s*)?(\d{2})\s*(?:yr|year|yrs|old)?/);
+    const age = ageMatch ? parseInt(ageMatch[1], 10) : 45;
+    const isLow = /bpl|white|low|2\s*lakh|1\.?5\s*lakh|poor/i.test(ql);
+    const el = dataService.checkSchemeEligibility({
+      age: age,
+      annualIncome: isLow ? 200000 : 500000,
+      state: /telangana|hyderabad/i.test(ql) ? 'Telangana' : 'Maharashtra',
+      rationCard: isLow ? 'White Ration Card' : 'None'
+    });
+    usedTools.push('check_scheme_eligibility');
+    lines.push('');
+    lines.push('**Indicative Government Schemes to Check:**');
+    el.matched.slice(0, 4).forEach(function (s) {
+      lines.push('• **' + s.shortName + '** — ' + s.coverageLimit);
+    });
+    lines.push('Always verify official eligibility at beneficiary.nha.gov.in.');
+    actions.push({ label: 'Check Govt Schemes', href: '../government_schemes_eligibility/code.html', icon: 'health_and_safety' });
+  }
+
+  // 4) NPPA / Jan Aushadhi intent
+  if (/stent|implant|nppa|cap|generic|jan\s*aushadhi|medicine|drops|tablet/i.test(ql)) {
+    const caps = dataService.lookupOfficialCapsAndGenerics({ query: q, treatmentId: treatment ? treatment.id : undefined });
+    usedTools.push('lookup_official_caps_and_generics');
+    if (caps.nppaCeilingPrices && caps.nppaCeilingPrices.length > 0) {
+      lines.push('');
+      lines.push('**Official NPPA Ceiling Prices (excl. GST — nppa.gov.in):**');
+      caps.nppaCeilingPrices[0].items.slice(0, 3).forEach(function (it) {
+        lines.push('• **' + it.name + '**: ₹' + Number(it.ceilingPriceInr).toLocaleString('en-IN') + ' (' + it.unit + ')');
+      });
+    }
+    const genItems = caps.janAushadhiGenerics && Array.isArray(caps.janAushadhiGenerics.items)
+      ? caps.janAushadhiGenerics.items
+      : [];
+    if (genItems.length > 0) {
+      lines.push('');
+      lines.push('**Jan Aushadhi Sample References (pmbi.co.in):**');
+      genItems.slice(0, 3).forEach(function (m) {
+        lines.push('• **' + m.name + '** (' + m.unitSize + '): ' + m.mrpRange);
+      });
+    }
+  }
+
+  // 5) Journey / hospital / cost calculator
+  if (treatment && (usedTools.length === 0 || /cost|price|budget|hospital|journey|auto|cab|bus|travel|transport|hyderabad|pune|mumbai|bengaluru|chennai|delhi/i.test(ql))) {
+    const mode = /bus|metro/i.test(ql) ? 'bus' : /cab|taxi|uber|ola/i.test(ql) ? 'cab' : /ambulance/i.test(ql) ? 'ambulance' : 'auto';
+    const cityMatch = ql.match(/\b(hyderabad|pune|mumbai|bengaluru|bangalore|chennai|delhi)\b/i);
+    const j = dataService.planTreatmentJourney({
+      treatmentId: treatment.id,
+      city: cityMatch ? cityMatch[1] : (context && context.city) || undefined,
+      transportMode: mode,
+      financialTier: /bpl|low|budget|affordable|cheap/i.test(ql) ? 'low_income' : 'middle'
+    });
+    usedTools.push('plan_treatment_journey');
+    if (j && Array.isArray(j.recommendations) && j.recommendations.length > 0) {
+      const top = j.recommendations[0];
+      lines.push('');
+      lines.push('**' + treatment.shortName + ' — Top Option (' + j.profile.locationLabel + '):**');
+      if (top.pricesVerified) {
+        lines.push('• **' + (top.shortName || top.name) + '** — Treatment (est.): ₹' + top.estimatedTreatmentOOP.toLocaleString('en-IN') + ' + Travel (' + top.transport.visits + 'x ' + top.transport.modeLabel + '): ₹' + top.transport.totalTransportCost.toLocaleString('en-IN') + ' = **₹' + top.totalJourneyCost.toLocaleString('en-IN') + '**');
+        lines.push('• Source: ' + (top.isQuoteVerified ? top.sourceName + ' (' + top.verifiedDate + ')' : 'Sample benchmark — confirm written quote at hospital.'));
+      } else {
+        lines.push('• **' + (top.shortName || top.name) + '** — price not available (govt directory listing; confirm tariff directly with hospital).');
+      }
+      actions.push({ label: 'Open Journey Planner', href: '../find_care_affordability_map/code.html?treatment=' + encodeURIComponent(treatment.id) + '#journey-planner', icon: 'route' });
+      actions.push({ label: 'Open Cost Estimator', href: '../cost_estimator_benchmark/code.html?treatment=' + encodeURIComponent(treatment.id), icon: 'calculate' });
+    }
+  }
+
+  if (usedTools.length === 0) {
+    lines.push('');
+    lines.push('No exact benchmark matched **"' + q.slice(0, 80) + '"** — we never guess prices. Try searching all 30,273 hospitals in **Find Care**, or tap **Estimate Treatment Cost** to explore 18 common procedures.');
+    actions.push({ label: 'Find Hospitals', href: '../find_care_affordability_map/code.html?query=' + encodeURIComponent(q), icon: 'local_hospital' });
+    actions.push({ label: 'Open Estimator', href: '../cost_estimator_benchmark/code.html?query=' + encodeURIComponent(q), icon: 'calculate' });
+  }
+
+  return {
+    reply: lines.join('\n'),
+    model: 'deterministic-fallback',
+    mode: 'deterministic_fallback',
+    usedTools: usedTools,
+    actions: actions.slice(0, 3),
+    disclaimer: 'Direct calculator fallback (non-AI). Confirm actual tariffs, scheme eligibility, and insurance coverage directly with the hospital or official portal.'
+  };
+}
+
 module.exports = {
   runCarePilotTurn: runCarePilotTurn,
   analyzeMedicalDocument: analyzeMedicalDocument,
+  buildDeterministicFallback: buildDeterministicFallback,
   getModelName: function () { return DEFAULT_MODEL; },
   isConfigured: function () {
     return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'your_gemini_api_key_here');
